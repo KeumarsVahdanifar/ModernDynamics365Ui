@@ -20,7 +20,7 @@
      * 1. CONFIG - the only part you normally edit
      * ============================================================================================= */
     var CONFIG = {
-        version: '1.0.0',
+        version: '1.1.0',
 
         // Org unique names that get the new UI (the server hosts several). ['*'] = every org.
         enabledOrgs: ['Development'],
@@ -39,7 +39,12 @@
             density: 'comfortable',   // 'comfortable' | 'compact'
             chrome: 'surface',        // top bar: 'surface' (light/dark neutral) | 'brand' (accent-tinted)
             motion: 'full',           // 'full' | 'reduced'
-            darkWebResources: 'keep'  // custom HTML web resources (iframes) in dark mode: 'keep' | 'invert'
+            darkWebResources: 'keep', // custom HTML web resources (iframes) in dark mode: 'keep' | 'invert'
+            font: 'vazirmatn',        // 'vazirmatn' (Persian + Latin) | 'inter' | 'system' (Segoe UI)
+            layout: 'inset',          // 'inset' = page floats in the chrome | 'flat'
+            // The org theme's own brand colours (Settings > Themes) that should follow the accent too:
+            // the process (BPF) colour and anything within 6 degrees of its hue.
+            aliasColors: ['#E83D0F']
         },
 
         // Per-app overrides, keyed by app id, unique name or display name.
@@ -48,6 +53,9 @@
             '50e684e0-6b18-a733-aa59-18650736bfe1': { accent: 'rose' },
             'Customer Service Hub': { accent: 'ocean' }
         },
+
+        // Microsoft pages that live in same-origin iframes and get the same theme (CSS selectors).
+        themeFrames: ['#AppLandingPage'],
 
         // UI language of the Modern UI chrome: 'auto' (follows the CRM UI direction), 'en' or 'fa'.
         language: 'auto',
@@ -132,7 +140,8 @@
             density: 'Density', comfortable: 'Comfortable', compact: 'Compact', motion: 'Motion', full: 'Full', reduced: 'Reduced',
             classic: 'Use the classic look', classicHint: 'Switch back any time with ?modernui=on in the address bar.',
             hints: '↑↓ move · ↵ open · Esc close', switchTheme: 'Switch to {t} theme', setDensity: 'Density: {d}', setAccent: 'Accent: {a}',
-            openRecord: 'Open', searching: 'Searching…', focusSearch: 'Search this view', shortcuts: 'Shortcuts'
+            openRecord: 'Open', searching: 'Searching…', focusSearch: 'Search this view', shortcuts: 'Shortcuts',
+            font: 'Font', system2: 'System', layout: 'Layout', floating: 'Floating', flat: 'Flat'
         },
         fa: {
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
@@ -142,7 +151,8 @@
             density: 'تراکم', comfortable: 'راحت', compact: 'فشرده', motion: 'حرکت', full: 'کامل', reduced: 'کاهش‌یافته',
             classic: 'استفاده از ظاهر کلاسیک', classicHint: 'با ‎?modernui=on‎ در نشانی می‌توانید دوباره برگردید.',
             hints: '↑↓ جابه‌جایی · ↵ باز کردن · Esc بستن', switchTheme: 'رفتن به پوستهٔ {t}', setDensity: 'تراکم: {d}', setAccent: 'رنگ اصلی: {a}',
-            openRecord: 'باز کردن', searching: 'در حال جستجو…', focusSearch: 'جستجو در این نما', shortcuts: 'میان‌برها'
+            openRecord: 'باز کردن', searching: 'در حال جستجو…', focusSearch: 'جستجو در این نما', shortcuts: 'میان‌برها',
+            font: 'قلم', system2: 'سیستم', layout: 'چیدمان', floating: 'شناور', flat: 'ساده'
         }
     };
     function t(k, vars) {
@@ -167,7 +177,7 @@
         (D.head || HTML).appendChild(ps);
     } else {
         addLink(BASE + 'modern.css?v=' + encodeURIComponent(CONFIG.version));
-        ['inter-latin.woff2', 'vazirmatn-arabic.woff2'].forEach(function (f) {
+        ['vazirmatn-latin.woff2', 'vazirmatn-arabic.woff2'].forEach(function (f) {
             var l = D.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
             l.href = fontUrl(f); (D.head || HTML).appendChild(l);
         });
@@ -199,6 +209,8 @@
         HTML.setAttribute('data-m-motion', (pref('motion') === 'reduced' || (mqMotion && mqMotion.matches)) ? 'reduced' : 'full');
         HTML.setAttribute('data-m-lang', LANG);
         HTML.setAttribute('data-m-wr', CONFIG.theme.darkWebResources || 'keep');
+        HTML.setAttribute('data-m-font', pref('font') || 'vazirmatn');
+        HTML.setAttribute('data-m-layout', pref('layout') || 'inset');
         var userAccent = store.get('accent');
         var ov = appOverride();
         var acc = ACCENTS[userAccent] || ACCENTS[ov.accent] || ACCENTS[CONFIG.theme.accent] || ACCENTS.orchid;
@@ -212,6 +224,7 @@
         if (!meta && D.head) { meta = D.createElement('meta'); meta.name = 'theme-color'; D.head.appendChild(meta); }
         if (meta) meta.content = dark ? '#16171d' : '#ffffff';
         emit('theme', ctx);
+        if (typeof syncFrames === 'function') syncFrames();
     }
     if (mqDark && mqDark.addEventListener) mqDark.addEventListener('change', function () { if (pref('theme') === 'system') applyTheme(); });
 
@@ -233,6 +246,12 @@
     };
     var RGB_RE = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i;
     var seen = new WeakSet();
+    var ALIAS_HUES = (CONFIG.theme.aliasColors || []).map(function (c) { var v = parseColor(c); return v ? hsl(v)[0] : null; }).filter(function (h) { return h != null; });
+    function hsl(v) {
+        var r = v[0], g = v[1], b = v[2], max = Math.max(r, g, b), min = Math.min(r, g, b), C = (max - min) / 255, h = 0;
+        if (C > 0) { if (max === r) h = 60 * (((g - b) / (max - min)) % 6); else if (max === g) h = 60 * ((b - r) / (max - min) + 2); else h = 60 * ((r - g) / (max - min) + 4); if (h < 0) h += 360; }
+        return [h, C, (max + min) / 510];
+    }
     var tokenCache = {};
 
     function parseColor(v) {
@@ -271,7 +290,8 @@
             if (kind === 'ol') return 'focus';
             return null;
         }
-        if (hue >= 188 && hue <= 240) {                       // the Dynamics blues -> brand accent
+        var aliased = S > 0.5 && ALIAS_HUES.some(function (ah) { var d = Math.abs(hue - ah); return Math.min(d, 360 - d) <= 6; });
+        if (aliased || (hue >= 188 && hue <= 240)) {          // the Dynamics blues + org theme colours -> brand accent
             if (a < 1) return 'color-mix(in oklch, var(--m-accent) ' + Math.round(a * 100) + '%, transparent)';
             if (kind === 'bg') return L < 0.22 ? 'chrome' : L < 0.62 ? 'accent' : L < 0.8 ? 'accent-muted' : L < 0.9 ? 'accent-soft-2' : 'accent-soft';
             if (kind === 'fg') return L < 0.22 ? 'accent-strong' : L < 0.72 ? 'link' : 'accent-muted';
@@ -765,6 +785,8 @@
         }
         var segTheme = seg('theme', [{ v: 'light', label: t('light'), icon: 'sun' }, { v: 'dark', label: t('dark'), icon: 'moon' }, { v: 'system', label: t('system'), icon: 'monitor' }], function () { return pref('theme'); }, setTheme);
         var segDensity = seg('density', [{ v: 'comfortable', label: t('comfortable'), icon: 'rows' }, { v: 'compact', label: t('compact'), icon: 'list' }], function () { return pref('density'); }, setDensity);
+        var segFont = seg('font', [{ v: 'vazirmatn', label: 'Vazirmatn' }, { v: 'inter', label: 'Inter' }, { v: 'system', label: t('system2') }], function () { return pref('font'); }, function (v) { store.set('font', v); applyTheme(); });
+        var segLayout = seg('layout', [{ v: 'inset', label: t('floating'), icon: 'sidebar' }, { v: 'flat', label: t('flat'), icon: 'rows' }], function () { return pref('layout'); }, function (v) { store.set('layout', v); applyTheme(); setTimeout(layoutTools, 50); });
         var segMotion = seg('motion', [{ v: 'full', label: t('full'), icon: 'motion' }, { v: 'reduced', label: t('reduced'), icon: 'power' }], function () { return pref('motion'); }, function (v) { store.set('motion', v); applyTheme(); });
         var sw = el('div', { class: 'm-swatches', role: 'radiogroup', 'aria-label': t('accent') });
         var auto = el('button', { type: 'button', class: 'm-swatch m-swatch-auto', title: t('appDefault'), 'aria-label': t('appDefault'), html: icon('sparkle') });
@@ -777,7 +799,7 @@
             sw.appendChild(b);
         });
         function refresh() {
-            segTheme._refresh(); segDensity._refresh(); segMotion._refresh();
+            segTheme._refresh(); segDensity._refresh(); segMotion._refresh(); segFont._refresh(); segLayout._refresh();
             var cur = store.get('accent');
             Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String(b._k ? b._k === cur : !cur)); });
         }
@@ -788,6 +810,8 @@
             el('div', { class: 'm-field-label', text: t('theme') }), segTheme,
             el('div', { class: 'm-field-label', text: t('accent') }), sw,
             el('div', { class: 'm-field-label', text: t('density') }), segDensity,
+            el('div', { class: 'm-field-label', text: t('layout') }), segLayout,
+            el('div', { class: 'm-field-label', text: t('font') }), segFont,
             el('div', { class: 'm-field-label', text: t('motion') }), segMotion,
             el('div', { class: 'm-pop-foot' }, [classic, el('span', { class: 'm-ver', text: 'v' + CONFIG.version })])
         ]);
@@ -867,12 +891,69 @@
         D.body.appendChild(tools);
     }
 
+    // Centre the tools in the real gap between the brand group and the top-bar icons; shrink as needed.
+    function layoutTools() {
+        var tools = D.getElementById('m-tools'), tb = D.querySelector('[data-id="topBar"]');
+        if (!tools || !tb) return;
+        var brand = tb.querySelector('[data-id="appBreadCrumb"]') || tb.querySelector('[data-id="dynamics-button"]');
+        var icons = tb.querySelector('ul[data-id="CommandBar"]');
+        var br = brand && brand.getBoundingClientRect(), ir = icons && icons.getBoundingClientRect();
+        var rtl = getComputedStyle(tb).direction === 'rtl';
+        var start = rtl ? (ir && ir.width ? ir.right : 0) : (br ? br.right : 0);
+        var end = rtl ? (br ? br.left : innerWidth) : (ir && ir.width ? ir.left : innerWidth);
+        var gap = end - start - 32, btns = (tools.querySelectorAll('.m-icon-btn').length) * 40;
+        var size = gap >= 360 + btns ? 'l' : gap >= 220 + btns ? 's' : gap >= 40 + btns ? 'xs' : 'none';
+        tools.setAttribute('data-size', size);
+        tools.style.setProperty('--m-pill-w', (size === 'l' ? Math.min(440, gap - btns - 40) : size === 's' ? Math.min(300, gap - btns - 16) : 34) + 'px');
+        tools.style.left = Math.round((start + end) / 2) + 'px';
+    }
+
+    // Same-origin Microsoft pages in iframes (e.g. the apps page) get our stylesheet, attributes and remapper.
+    var frameCss = null;
+    function syncFrame(f) {
+        var d; try { d = f.contentDocument; } catch (e) { return; }
+        if (!d || !d.documentElement || !d.head || !d.body) return;
+        var h = d.documentElement;
+        ['data-m-theme', 'data-m-density', 'data-m-font', 'data-m-motion', 'data-m-lang', 'data-m-chrome'].forEach(function (a) { h.setAttribute(a, HTML.getAttribute(a) || ''); });
+        h.classList.add('m-on', 'm-ready', 'm-frame');
+        h.style.setProperty('--m-h', HTML.style.getPropertyValue('--m-h'));
+        h.style.setProperty('--m-c', HTML.style.getPropertyValue('--m-c'));
+        if (!d.getElementById('m-frame-css')) {
+            var s;
+            if (PREVIEW && PREVIEW.css) { s = d.createElement('style'); s.textContent = PREVIEW.css; }
+            else { s = d.createElement('link'); s.rel = 'stylesheet'; s.href = BASE + 'modern.css?v=' + encodeURIComponent(CONFIG.version); }
+            s.id = 'm-frame-css'; s.setAttribute('data-m-skip', ''); d.head.appendChild(s);
+        }
+        Array.prototype.forEach.call(d.styleSheets, processSheet);
+        var win = f.contentWindow;
+        if (win && win.CSSStyleSheet && !win.CSSStyleSheet.prototype.__mPatched) {
+            var orig = win.CSSStyleSheet.prototype.insertRule;
+            win.CSSStyleSheet.prototype.insertRule = function () { var i = orig.apply(this, arguments); try { if (!skipSheet(this)) processRules([this.cssRules[i]]); } catch (e) { } return i; };
+            win.CSSStyleSheet.prototype.__mPatched = true;
+            new MutationObserver(function () { Array.prototype.forEach.call(d.styleSheets, processSheet); }).observe(d.head, { childList: true, subtree: true, characterData: true });
+        }
+    }
+    function syncFrames() {
+        if (!ready) return;
+        (CONFIG.themeFrames || []).forEach(function (sel) {
+            D.querySelectorAll(sel).forEach(function (f) {
+                if (f.tagName !== 'IFRAME') return;
+                if (!f.__mHooked) { f.__mHooked = true; f.addEventListener('load', function () { syncFrame(f); }); }
+                syncFrame(f);
+            });
+        });
+    }
+
     function onShellReady() {
         if (ready) return;
         ready = true;
         HTML.classList.add('m-ready');
         readAppProps();
         mountTools();
+        layoutTools();
+        W.addEventListener('resize', layoutTools);
+        if (W.ResizeObserver) { var ro = new ResizeObserver(layoutTools); var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) ro.observe(tbEl); }
+        setInterval(function () { layoutTools(); syncFrames(); }, 1200);
         checkLocation();
         runExtensions({});
         emit('ready', ctx);
@@ -921,7 +1002,7 @@
         openPalette: openPalette, openAppearance: openAppearance,
         tokens: tokens, adoptInto: adoptInto,
         disable: setClassic, enable: function () { store.del('off'); store.del('off', true); location.reload(); },
-        rescan: function () { scanAll(true); }
+        rescan: function () { scanAll(true); syncFrames(); }
     };
 
     applyTheme();

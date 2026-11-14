@@ -1,0 +1,243 @@
+# Interaction tour: every UCI surface the app walk cannot reach. Read-only (nosave on forms, dialogs cancelled).
+# Run with preview.js --steps @tools/tours/interactions.txt (default app = Customer Service Hub).
+
+# --- shell
+shot:i01-dashboard
+check:i01-dashboard
+click:[data-id="navbutton"]
+wait:800
+shot:i02-sitemap-collapsed
+check:i02-sitemap-collapsed
+click:[data-id="navbutton"]
+wait:600
+click:li[data-id^="sitemap-entity-Recent"]
+wait:1500
+shot:i03-recent-flyout
+key:Escape
+click:#areaSwitcherId
+wait:1200
+shot:i04-area-switcher
+key:Escape
+click:button[data-id="userInformationLauncher"]
+wait:1500
+shot:i05-user-flyout
+key:Escape
+click:button[data-id="personalSettingsLauncher"]
+wait:1500
+shot:i06-settings-flyout
+key:Escape
+click:button[data-id="quickCreateLauncher"]
+wait:1500
+shot:i07-quickcreate-menu
+click:button[data-id^="quickCreateMenuButton_"] >> nth=1
+wait:5000
+nosave
+shot:i08-quickcreate-form
+check:i08-quickcreate-form
+key:Escape
+wait:1500
+click:button[data-id="quickCreateCancelBtn"], button[data-id="quickCreateCloseBtn"], button[aria-label="Cancel"]
+wait:1500
+
+# --- grid
+goto:pagetype=entitylist&etn=contact
+shot:i10-grid
+check:i10-grid
+click:[data-id="cell-0-1"]
+wait:800
+click:[data-id="cell-1-1"]
+wait:1500
+shot:i11-grid-selected
+click:[data-id="cell-0-1"]
+click:[data-id="cell-1-1"]
+click:.wj-cell.wj-header[data-id]:not([data-id="btnheaderselectcolumn"])
+wait:1500
+shot:i12-column-menu
+key:Escape
+click:h1[data-id^="ViewSelector_"]
+wait:2000
+shot:i13-view-selector
+key:Escape
+click:input[data-id^="quickFind_text"]
+type:علی
+key:Enter
+wait:4000
+shot:i14-quickfind
+check:i14-quickfind
+
+# --- record form
+goto:pagetype=entityrecord&etn=contact&id=0d064fc5-7006-e811-813e-0050569d3a64
+nosave
+shot:i20-form
+check:i20-form
+click:[data-id="header_overflowButton"]
+wait:1500
+shot:i21-header-flyout
+key:Escape
+click:[data-id="form-selector"]
+wait:1200
+shot:i22-form-selector
+key:Escape
+click:li[data-id^="tablist-tab_related"]
+wait:1500
+shot:i23-related-menu
+key:Escape
+wheel:800,600,900
+shot:i24-form-scrolled
+wheel:800,600,900
+shot:i25-form-scrolled-2
+check:i25-form-scrolled-2
+wheel:800,600,-3000
+click:li[role="tab"]:nth-child(2)
+wait:3000
+shot:i26-form-tab2
+check:i26-form-tab2
+click:li[role="tab"]:nth-child(1)
+wait:2000
+click:[data-id="notescontrol"] h3#action_bar_header_title + div button
+wait:1500
+shot:i27-timeline-menu
+key:Escape
+click:button[aria-label="Deactivate"]
+wait:2500
+shot:i28-confirm-dialog
+key:Escape
+wait:1200
+click:button[data-id="cancelButton"], button[data-id="cancel_id"]
+wait:800
+
+# --- case: date picker, lookups, web resource, BPF-less header fields
+goto:pagetype=entityrecord&etn=incident&id=c1a661e2-95da-f111-9322-005056941d9c
+nosave
+shot:i30-case
+check:i30-case
+click:i[data-icon-name="Calendar"]:not(.msDatePickerDisabled)
+wait:1500
+shot:i31-date-picker
+key:Escape
+click:[data-id*=".fieldControl-Lookup_"]
+wait:1200
+click:[data-id$="_search"]
+wait:2500
+shot:i32-lookup
+key:Escape
+
+# --- new record: required-field errors (save is blocked twice: nosave + validation)
+goto:pagetype=entityrecord&etn=contact
+nosave
+click:button[data-id*="|Form|"][data-id$=".Save"]
+wait:2500
+shot:i40-new-required
+check:i40-new-required
+
+# --- form with a notification bar
+goto:pagetype=entityrecord&etn=systemuser&id=46295607-dbb4-ec11-9828-00505694efbb
+waitfor:[data-id="warningNotification"]
+nosave
+shot:i41-notification
+check:i41-notification
+
+# --- email (rich text) + search + apps page
+goto:pagetype=entityrecord&etn=email
+nosave
+shot:i42-email-new
+check:i42-email-new
+goto:pagetype=search&searchText=%D8%B9%D9%84%DB%8C&searchType=0
+waitfor:#categorizedSearchResults [role="grid"], #categorizedSearchResults li
+wait:3000
+shot:i43-search
+check:i43-search
+gourl:main.aspx?forceUCI=1&pagetype=apps
+wait:4000
+shot:i44-apps
+check:i44-apps
+
+# --- nurse app: BPF, stage flyout, subgrids, dashboard, kanban
+goapp:50e684e0-6b18-a733-aa59-18650736bfe1|pagetype=entityrecord&etn=new_nurse&id=5069ed64-855e-e811-8142-0050569d3a64
+nosave
+shot:i50-nurse
+check:i50-nurse
+click:li[data-id^="MscrmControls.Containers.ProcessBreadCrumb-processHeaderStage_"][aria-selected="true"], li[data-id^="MscrmControls.Containers.ProcessBreadCrumb-processHeaderStage_"]:nth-child(4)
+wait:2000
+shot:i51-bpf-flyout
+check:i51-bpf-flyout
+key:Escape
+click:li[role="tab"]:nth-child(2)
+wait:3500
+shot:i52-nurse-tab2
+check:i52-nurse-tab2
+click:li[role="tab"]:nth-child(4)
+wait:3500
+shot:i53-nurse-tab4
+check:i53-nurse-tab4
+
+# --- client-only UI (no data is written): lookup dialog, alert/confirm/error dialogs, notifications, progress
+goapp:523aeb19-8fed-ea11-82fa-0050568bbdc0|pagetype=entityrecord&etn=contact&id=0d064fc5-7006-e811-813e-0050569d3a64
+nosave
+js:Xrm.Page.ui.setFormNotification('Information notification - Modern UI test','INFO','m1');Xrm.Page.ui.setFormNotification('Warning notification - Modern UI test','WARNING','m2');Xrm.Page.ui.setFormNotification('Error notification - Modern UI test','ERROR','m3')
+js:var c=Xrm.Page.ui.controls.get().filter(function(x){return x.getControlType&&x.getControlType()==='standard'&&x.getVisible();})[0];c&&c.setNotification('Field-level message - Modern UI test','m4')
+shot:c01-notifications
+check:c01-notifications
+js:Xrm.App&&Xrm.App.addGlobalNotification({type:2,level:4,message:'Global app notification - Modern UI test',showCloseButton:true})
+shot:c02-global-notification
+js:Xrm.Utility.lookupObjects({defaultEntityType:'contact',entityTypes:['contact'],allowMultiSelect:true})
+wait:4000
+shot:c03-lookup-dialog
+check:c03-lookup-dialog
+key:Escape
+wait:1200
+click:#lookupDialogCancelBtnFooter, #lookupDialogCancelIcon
+wait:1000
+js:Xrm.Navigation.openAlertDialog({title:'Alert dialog',text:'Modern UI alert dialog test.'})
+wait:2000
+shot:c04-alert
+key:Escape
+wait:1000
+js:Xrm.Navigation.openConfirmDialog({title:'Confirm dialog',subtitle:'Subtitle text',text:'Modern UI confirm dialog test. Nothing happens on either button.'})
+wait:2000
+shot:c05-confirm
+key:Escape
+wait:1000
+js:Xrm.Navigation.openErrorDialog({message:'Modern UI error dialog test.',details:'Technical details text'})
+wait:2000
+shot:c06-error-dialog
+key:Escape
+wait:1000
+js:Xrm.Utility.showProgressIndicator('Working on it…')
+wait:1200
+shot:c07-progress
+js:Xrm.Utility.closeProgressIndicator()
+
+# --- palette + appearance
+key:Control+k
+wait:600
+type:پرس
+wait:2500
+shot:i60-palette
+key:Escape
+click:#m-appearance-btn
+wait:600
+shot:i61-appearance
+key:Escape
+
+# --- smaller screens
+size:1366x768
+goapp:50e684e0-6b18-a733-aa59-18650736bfe1|pagetype=entityrecord&etn=new_nurse&id=5069ed64-855e-e811-8142-0050569d3a64
+shot:i70-1366-nurse
+check:i70-1366-nurse
+goto:pagetype=entitylist&etn=new_nurse
+shot:i71-1366-grid
+check:i71-1366-grid
+size:1024x768
+shot:i72-1024-grid
+check:i72-1024-grid
+goto:pagetype=entityrecord&etn=new_nurse&id=5069ed64-855e-e811-8142-0050569d3a64
+shot:i73-1024-form
+check:i73-1024-form
+size:430x900
+wait:2000
+shot:i74-phone-form
+check:i74-phone-form
+goto:pagetype=entitylist&etn=new_nurse
+shot:i75-phone-grid
+check:i75-phone-grid

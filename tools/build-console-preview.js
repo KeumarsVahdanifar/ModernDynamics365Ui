@@ -16,14 +16,14 @@ const modern = path.join(root, 'uclient', 'modern');
 const outDir = path.join(root, 'preview');
 fs.mkdirSync(outDir, { recursive: true });
 
-const fonts = ['inter-latin.woff2', 'vazirmatn-arabic.woff2'];
+const fonts = ['vazirmatn-latin.woff2', 'vazirmatn-arabic.woff2'];
 const dataUri = (f) => 'data:font/woff2;base64,' + fs.readFileSync(path.join(modern, 'fonts', f)).toString('base64');
 const fontMap = {};
 fonts.forEach((f) => { fontMap[f] = dataUri(f); });
 
 let css = fs.readFileSync(path.join(modern, 'modern.css'), 'utf8');
-// inline the two main fonts; drop the latin-ext face (rare glyphs fall back to Segoe UI) to keep the paste small
-css = css.replace(/@font-face\s*\{[^}]*inter-latin-ext\.woff2[^}]*\}/, '');
+// inline the default font (Vazirmatn Latin + Persian); drop the optional faces (Inter, latin-ext) to keep the paste small
+css = css.replace(/@font-face\s*\{[^}]*(inter-latin|vazirmatn-latin-ext)[^}]*\}/g, '');
 css = css.replace(/url\("fonts\/([^"]+)"\)/g, (m, f) => fontMap[f] ? 'url("' + fontMap[f] + '")' : m);
 
 const js = fs.readFileSync(path.join(modern, 'modern.js'), 'utf8');
