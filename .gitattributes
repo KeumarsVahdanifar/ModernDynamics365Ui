@@ -1,0 +1,3 @@
+# keep the Dynamics files byte-for-byte (no line-ending conversion)
+original/** -text
+uclient/** -text
