@@ -37,7 +37,9 @@ Contents (publisher `ModernUI`, prefix `mui`):
 ### Install the solution
 
 1. **Settings → Solutions → Import** → `dist/ModernUI_1_2_0_0_managed.zip`.
-2. **Publish All Customizations**, wait about a minute, then refresh the app with Ctrl+F5.
+2. Wait a minute or two, then refresh the app with Ctrl+F5. If the new look doesn't appear, run **Publish All Customizations** once.
+
+Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is added next to the organisation's existing ones. It loads Modern UI on every page, shows only for users who chose the classic look, and turns it back on when clicked. Check it yourself with `.\tools\Preview-ModernUi.ps1 -AppId <id> -Off -Steps "@tools\tours\installed.txt"` (`-Off` = nothing injected, only what the org serves).
 
 - **Base language.** An import only works when the solution's language matches the organisation's base language. The zips in `dist/` are built for English (1033). For another base language run `node tools/build-solution.js --lang <LCID>`.
 - **Change the settings** in CRM: open the web resource `mui_/modernui/modern.config.js` (Settings → Customizations → Customize the System → Web Resources), edit, save, publish. Your edit sits on top of the managed solution, so later upgrades keep it. Or keep one settings file per brand and build with `node tools/build-solution.js --config brands/contoso.config.js`.

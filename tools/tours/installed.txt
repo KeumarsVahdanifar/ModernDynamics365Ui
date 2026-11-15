@@ -1,0 +1,23 @@
+# Installed solution on a real org (run with --off: nothing injected). Read-only, except the user's own
+# classic-look switch in this test browser's local storage.
+eval:evals/installed.js
+shot:i01-dashboard
+check:i01-dashboard
+goto:pagetype=entitylist&etn=contact
+eval:evals/installed.js
+shot:i02-grid
+goto:pagetype=entityrecord&etn=contact&id=0d064fc5-7006-e811-813e-0050569d3a64
+waitfor:[data-id="header_title"]
+nosave
+shot:i03-form
+check:i03-form
+# classic look -> the Appearance button must show in the top bar, and clicking it turns Modern UI back on
+js:localStorage.setItem('modernui.off','1')
+goto:pagetype=entitylist&etn=contact
+wait:3000
+eval:evals/installed.js
+shot:i04-classic-with-button
+click:[data-id="mui.ModernUI.Appearance.Button"]
+wait:15000
+eval:evals/installed.js
+shot:i05-after-button
