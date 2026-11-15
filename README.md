@@ -79,7 +79,7 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 
 - **A different layout, not a reskin.**
   - The top bar and the sidebar are one continuous "chrome"; every page floats in a rounded panel inside it.
-  - The selected site-map item merges into the page panel (concave corners), so the two read as one container.
+  - The selected site-map item is a raised pill with an accent marker.
   - Tabs are pills, header fields are chips, the business process flow is a stepper in the accent colour.
   - The app selector is a rounded pill; the area switcher is a card.
   - `layout: 'flat'` gives an edge-to-edge page instead.

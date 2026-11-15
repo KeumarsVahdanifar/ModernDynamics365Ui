@@ -257,6 +257,8 @@
 .m-on li[data-id^="sitemap-entity-"] > div { border-radius: var(--m-radius) !important; background: transparent !important; transition: background-color var(--m-dur) var(--m-ease), box-shadow var(--m-dur) var(--m-ease); }
 .m-on li[data-id^="sitemap-entity-"]:hover > div { background: var(--m-hover) !important; }
 .m-on li[data-id^="sitemap-entity-"] span { color: var(--m-text-2) !important; font-size: 13.5px !important; }
+/* the rows are inset 6px for the hover pill: take that back from the label's own 14px gaps so long labels fit like in stock */
+.m-on li[data-id^="sitemap-entity-"] [role="presentation"] > span + span:last-child { margin-inline: 10px 6px !important; }
 .m-on li[data-id^="sitemap-entity-"][aria-selected="true"] > div { background: var(--m-panel) !important; box-shadow: 0 1px 2px rgb(var(--m-ink) / 0.08), 0 0 0 1px var(--m-panel-border) !important; }
 .m-on li[data-id^="sitemap-entity-"][aria-selected="true"] span { color: var(--m-text) !important; font-weight: 600 !important; }
 .m-on li[data-id^="sitemap-entity-"] > div > div > div:first-child:empty { background: var(--m-accent) !important; border: 0 !important; width: 3px !important; height: 16px !important; border-radius: 3px !important; margin-inline: 2px 0 !important; align-self: center; }
@@ -276,28 +278,11 @@
 .m-on #siteMapPanelBodyDiv::-webkit-scrollbar { width: 0; height: 0; }
 .m-on #siteMapPanelBodyDiv { scrollbar-width: none; }
 
-/* the page: a rounded panel in the chrome; the selected sidebar item grows out of it */
+/* the page: a rounded panel floating in the chrome */
 .m-on #mainContent {
-  margin-block-end: var(--m-gap) !important; margin-inline-end: var(--m-gap) !important; margin-inline-start: 0 !important;
-  border-radius: var(--m-radius-panel) !important; overflow: hidden !important; background: var(--m-panel) !important;
-  border: 1px solid var(--m-panel-border) !important; border-inline-start-color: transparent !important;
-  box-shadow: 0 1px 2px rgb(var(--m-ink) / 0.04), 14px 16px 36px -26px rgb(var(--m-ink) / 0.35) !important;
+  margin-block-end: var(--m-gap) !important; margin-inline-end: var(--m-gap) !important; margin-inline-start: 2px !important;
+  border-radius: var(--m-radius-panel) !important; overflow: hidden !important; background: var(--m-panel) !important; box-shadow: var(--m-shadow-panel) !important;
 }
-.m-on[data-m-theme="dark"] #mainContent { box-shadow: 14px 16px 40px -24px rgb(0 0 0 / 0.8) !important; }
-.m-on[data-m-layout="inset"] li[data-id^="sitemap-entity-"][aria-selected="true"] { margin-inline-end: 0 !important; position: relative; z-index: 1; }
-.m-on[data-m-layout="inset"] li[data-id^="sitemap-entity-"][aria-selected="true"] > div {
-  background: var(--m-panel) !important; box-shadow: none !important;
-  border-start-start-radius: calc(12px * var(--m-rs)) !important; border-end-start-radius: calc(12px * var(--m-rs)) !important;
-  border-start-end-radius: 0 !important; border-end-end-radius: 0 !important;
-}
-.m-on[data-m-layout="inset"] li[data-id^="sitemap-entity-"][aria-selected="true"]::before,
-.m-on[data-m-layout="inset"] li[data-id^="sitemap-entity-"][aria-selected="true"]::after {
-  content: ""; position: absolute; inset-inline-end: 0; width: 12px; height: 12px; pointer-events: none;
-}
-.m-on[data-m-layout="inset"] li[data-id^="sitemap-entity-"][aria-selected="true"]::before { top: -12px; background: radial-gradient(circle at 0 0, transparent 11.5px, var(--m-panel) 12px); }
-.m-on[data-m-layout="inset"] li[data-id^="sitemap-entity-"][aria-selected="true"]::after { bottom: -12px; background: radial-gradient(circle at 0 100%, transparent 11.5px, var(--m-panel) 12px); }
-.m-on[data-m-layout="inset"] body[dir="rtl"] li[data-id^="sitemap-entity-"][aria-selected="true"]::before { background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--m-panel) 12px); }
-.m-on[data-m-layout="inset"] body[dir="rtl"] li[data-id^="sitemap-entity-"][aria-selected="true"]::after { background: radial-gradient(circle at 100% 100%, transparent 11.5px, var(--m-panel) 12px); }
 .m-on[data-m-layout="flat"] #mainContent { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; border-inline-start: 1px solid var(--m-panel-border) !important; }
 
 /* ============================================================================ 6. Command bars */
