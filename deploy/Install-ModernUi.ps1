@@ -1,26 +1,33 @@
 <#
 .SYNOPSIS
-  Installs the Orchid Modern UI on a CRM web server: copies uclient\modern and adds ONE line to uclient\main.htm.
+  Server-file install of Modern UI for Dynamics 365 (CRM 9.1 on-premises): copies uclient\modern to every
+  CRM front-end server and adds ONE line to uclient\main.htm. The solution install (dist\*.zip) needs no
+  server access at all - use this one only when you want the splash screen and no flash of the stock look.
 
 .DESCRIPTION
-  1. Backs up the server's uclient\main.htm (and an existing uclient\modern) to a folder OUTSIDE the web root.
-  2. Copies ..\uclient\modern to <CRMWeb>\uclient\modern.
-  3. Inserts the line from modern\INJECT.txt before "<!-- css -->" in the server's main.htm, in place
-     (keeps the file's BOM and CRLF; works even if a CRM update changed main.htm since our copy was taken).
+  For each server:
+  1. Backs up uclient\main.htm (and an existing uclient\modern) to -BackupRoot, outside the web root.
+  2. Copies ..\uclient\modern to <CRMWeb>\uclient\modern. An existing modern.config.js on the server is
+     KEPT (it holds your settings) unless you pass -OverwriteConfig.
+  3. Puts the line from modern\INJECT.txt before "<!-- css -->" in main.htm, in place (keeps the BOM and
+     line endings). A line from an older version is replaced, so running this again upgrades.
   4. Optionally recycles CRMAppPool so the server re-reads main.htm.
-  The runtime only switches on for the orgs in CONFIG.enabledOrgs (modern.js), so other orgs on the same
-  server keep the stock look.
+  Which orgs and apps switch on is decided by modern.config.js (enabledOrgs / enabledApps / rollout).
 
 .EXAMPLE
-  .\Install-ModernUi.ps1 -DryRun                     # shows what would happen, changes nothing
+  .\Install-ModernUi.ps1 -Server crm-app-01 -DryRun                 # shows what would happen, changes nothing
 .EXAMPLE
-  .\Install-ModernUi.ps1 -RecycleAppPool             # install + recycle CRMAppPool (all 4 workers restart)
+  .\Install-ModernUi.ps1 -Server crm-app-01,crm-app-02 -RecycleAppPool
+.EXAMPLE
+  .\Install-ModernUi.ps1 -Server crm-app-01 -CredentialFile $HOME\crm-admin.cred   # Export-Clixml'd PSCredential
 #>
 param(
-    [string]$Server = 'crm-dev-app-srv.orchidpharmed.com',
-    [string]$CredentialFile = "$HOME\.dataverse\perf-servers.cred",
+    [Parameter(Mandatory)][string[]]$Server,
+    [pscredential]$Credential,
+    [string]$CredentialFile,
     [string]$WebRoot = 'C:\Program Files\Dynamics 365\CRMWeb',
     [string]$BackupRoot = 'C:\ModernUiBackup',
+    [switch]$OverwriteConfig,
     [switch]$RecycleAppPool,
     [switch]$DryRun
 )
@@ -28,62 +35,75 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $localModern = (Resolve-Path (Join-Path $here '..\uclient\modern')).Path
 $line = (Get-Content (Join-Path $localModern 'INJECT.txt') -Raw -Encoding UTF8).Trim()
-$cred = Import-Clixml $CredentialFile
+if (-not $Credential -and $CredentialFile) { $Credential = Import-Clixml $CredentialFile }
 $remoteUclient = Join-Path $WebRoot 'uclient'
+$lineRegex = '[ \t]*<script[^>\r\n]*/uclient/modern/modern\.(config\.)?js[^\r\n]*'
 
-$s = New-PSSession -ComputerName $Server -Credential $cred
-try {
-    $state = Invoke-Command -Session $s -ArgumentList $remoteUclient -ScriptBlock {
-        param($u)
-        $f = Join-Path $u 'main.htm'
-        [pscustomobject]@{
-            MainExists   = Test-Path $f
-            Patched      = (Test-Path $f) -and ([IO.File]::ReadAllText($f)).Contains('/uclient/modern/modern.js')
-            HasAnchor    = (Test-Path $f) -and ([IO.File]::ReadAllText($f)).Contains('<!-- css -->')
-            ModernExists = Test-Path (Join-Path $u 'modern')
-            MainHash     = if (Test-Path $f) { (Get-FileHash $f -Algorithm SHA256).Hash } else { '' }
-        }
-    }
-    "Server            : $Server"
-    "main.htm present  : $($state.MainExists)   already patched: $($state.Patched)   anchor found: $($state.HasAnchor)"
-    "modern\ present   : $($state.ModernExists)"
-    if (-not $state.MainExists) { throw "uclient\main.htm not found under $WebRoot" }
-    if (-not $state.Patched -and -not $state.HasAnchor) { throw 'main.htm has no "<!-- css -->" line - this CRM build differs; patch it by hand (see README).' }
-    if ($DryRun) { 'DRY RUN - would back up main.htm (+ modern\), copy modern\, ' + $(if ($state.Patched) { 'leave main.htm (already patched)' } else { 'insert the line into main.htm' }) + $(if ($RecycleAppPool) { ', recycle CRMAppPool' } else { '' }); return }
-
-    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    $backup = Invoke-Command -Session $s -ArgumentList $remoteUclient, $BackupRoot, $stamp -ScriptBlock {
-        param($u, $root, $stamp)
-        $d = Join-Path $root $stamp
-        New-Item -ItemType Directory -Force $d | Out-Null
-        Copy-Item (Join-Path $u 'main.htm') $d
-        if (Test-Path (Join-Path $u 'modern')) { Copy-Item (Join-Path $u 'modern') $d -Recurse }
-        $d
-    }
-    "Backup            : $backup (on the server)"
-
-    Copy-Item -ToSession $s -Path $localModern -Destination $remoteUclient -Recurse -Force
-    'Copied            : uclient\modern'
-
-    if (-not $state.Patched) {
-        Invoke-Command -Session $s -ArgumentList $remoteUclient, $line -ScriptBlock {
-            param($u, $line)
+foreach ($srv in $Server) {
+    $p = @{ ComputerName = $srv }; if ($Credential) { $p.Credential = $Credential }
+    $s = New-PSSession @p
+    try {
+        $state = Invoke-Command -Session $s -ArgumentList $remoteUclient, $lineRegex, $line -ScriptBlock {
+            param($u, $rx, $line)
             $f = Join-Path $u 'main.htm'
-            $bytes = [IO.File]::ReadAllBytes($f)
-            $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
-            $text = [IO.File]::ReadAllText($f)
-            $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
-            $text = $text.Replace("`t<!-- css -->", "`t" + $line + $eol + $eol + "`t<!-- css -->")
-            [IO.File]::WriteAllText($f, $text, (New-Object Text.UTF8Encoding($bom)))
+            $t = if (Test-Path $f) { [IO.File]::ReadAllText($f) } else { '' }
+            $m = [regex]::Match($t, $rx)
+            [pscustomobject]@{
+                MainExists   = Test-Path $f
+                Installed    = $m.Success
+                Current      = $m.Success -and $m.Value.Trim() -eq $line
+                HasAnchor    = $t.Contains('<!-- css -->')
+                ModernExists = Test-Path (Join-Path $u 'modern')
+                HasConfig    = Test-Path (Join-Path $u 'modern\modern.config.js')
+            }
         }
-        'Patched           : uclient\main.htm (+1 line)'
-    }
+        $action = if ($state.Current) { 'leave main.htm (line is current)' } elseif ($state.Installed) { 'replace the older line in main.htm' } else { 'insert the line into main.htm' }
+        $keepCfg = $state.HasConfig -and -not $OverwriteConfig
+        "== $srv"
+        "main.htm present  : $($state.MainExists)   line: $(if ($state.Current) { 'current' } elseif ($state.Installed) { 'older version' } else { 'none' })   anchor found: $($state.HasAnchor)"
+        "modern\ present   : $($state.ModernExists)   settings file: $(if ($keepCfg) { 'kept (server copy)' } else { 'from this package' })"
+        if (-not $state.MainExists) { throw "uclient\main.htm not found under $WebRoot on $srv" }
+        if (-not $state.Installed -and -not $state.HasAnchor) { throw 'main.htm has no "<!-- css -->" line - this CRM build differs; add the line from INJECT.txt by hand (see README).' }
+        if ($DryRun) { "DRY RUN - would back up main.htm (+ modern\), copy modern\, $action" + $(if ($RecycleAppPool) { ', recycle CRMAppPool' } else { '' }); continue }
 
-    if ($RecycleAppPool) {
-        Invoke-Command -Session $s -ScriptBlock { Import-Module WebAdministration; Restart-WebAppPool -Name 'CRMAppPool' }
-        'Recycled          : CRMAppPool'
-    } else {
-        'Note              : if the new look does not appear after a browser refresh, recycle CRMAppPool (-RecycleAppPool).'
-    }
-    'Done. Open the app, press Ctrl+F5 once. Add ?modernui=off to the URL to compare with the stock look.'
-} finally { Remove-PSSession $s }
+        $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+        $backup = Invoke-Command -Session $s -ArgumentList $remoteUclient, $BackupRoot, $stamp -ScriptBlock {
+            param($u, $root, $stamp)
+            $d = Join-Path $root $stamp
+            New-Item -ItemType Directory -Force $d | Out-Null
+            Copy-Item (Join-Path $u 'main.htm') $d
+            if (Test-Path (Join-Path $u 'modern')) { Copy-Item (Join-Path $u 'modern') $d -Recurse }
+            $d
+        }
+        "Backup            : $backup (on $srv)"
+
+        $cfgPath = Join-Path $remoteUclient 'modern\modern.config.js'
+        $savedCfg = if ($keepCfg) { Invoke-Command -Session $s -ArgumentList $cfgPath -ScriptBlock { param($f) [IO.File]::ReadAllBytes($f) } } else { $null }
+        Copy-Item -ToSession $s -Path $localModern -Destination $remoteUclient -Recurse -Force
+        if ($savedCfg) { Invoke-Command -Session $s -ArgumentList $cfgPath, $savedCfg -ScriptBlock { param($f, $b) [IO.File]::WriteAllBytes($f, [byte[]]$b) } }
+        'Copied            : uclient\modern' + $(if ($savedCfg) { ' (your modern.config.js kept; compare it with the new one for new options)' } else { '' })
+
+        if (-not $state.Current) {
+            Invoke-Command -Session $s -ArgumentList $remoteUclient, $line, $lineRegex -ScriptBlock {
+                param($u, $line, $rx)
+                $f = Join-Path $u 'main.htm'
+                $bytes = [IO.File]::ReadAllBytes($f)
+                $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF
+                $text = [IO.File]::ReadAllText($f)
+                $eol = if ($text.Contains("`r`n")) { "`r`n" } else { "`n" }
+                if ([regex]::IsMatch($text, $rx)) { $text = ([regex]$rx).Replace($text, [Text.RegularExpressions.MatchEvaluator] { param($m) "`t" + $line }, 1) }
+                else { $text = $text.Replace("`t<!-- css -->", "`t" + $line + $eol + $eol + "`t<!-- css -->") }
+                [IO.File]::WriteAllText($f, $text, (New-Object Text.UTF8Encoding($bom)))
+            }
+            'Patched           : uclient\main.htm'
+        }
+
+        if ($RecycleAppPool) {
+            Invoke-Command -Session $s -ScriptBlock { Import-Module WebAdministration; Restart-WebAppPool -Name 'CRMAppPool' }
+            'Recycled          : CRMAppPool'
+        } else {
+            'Note              : if the new look does not appear after a browser refresh, recycle CRMAppPool (-RecycleAppPool).'
+        }
+    } finally { Remove-PSSession $s }
+}
+if (-not $DryRun) { 'Done. Open an app and press Ctrl+F5 once. Add ?modernui=off to the URL to compare with the stock look.' }

@@ -1,156 +1,186 @@
-# Orchid Modern UI for Dynamics 365 Unified Interface
+# Modern UI for Dynamics 365 Unified Interface
 
-This project gives every model-driven app on our Dynamics 365 9.1 on-premises server a modern look. That covers the apps that exist today and any you build later. You keep customising in CRM as usual: tables, forms, views, sitemaps and apps. Users open the same apps, and the new design is applied on top of them.
+A modern look for every model-driven app on Dynamics 365 CE 9.1 on-premises. It covers the apps you have today and any you build later. You keep customising in CRM as usual (tables, forms, views, site maps, apps); users open the same apps and get the new design on top.
 
-UCI build: `1.4.9331-v91onpremise` (CRM 9.1.34.5). The source was `crm-dev-app-srv: C:\Program Files\Dynamics 365\CRMWeb\uclient`.
+Built and tested on Unified Interface `1.4.9331-v91onpremise` (CRM 9.1.34.5). Nothing in it is specific to one organisation: brand, colours, which orgs and apps get it, and what users may change all live in one settings file.
 
-## What changes on the server
+## Two ways to install
 
-| File | Change |
+| | **Solution (recommended)** | Server file |
+|---|---|---|
+| What you install | `dist/ModernUI_<version>_managed.zip`, imported like any solution | `uclient/modern/` folder + one line in `uclient/main.htm` on every CRM web server |
+| Server access | none | admin on each front-end server |
+| Scope | the organisation you import it into | every org on the server (narrow it with `enabledOrgs`) |
+| CRM updates | survive | a cumulative update can replace `main.htm`: re-run the installer |
+| Remove | delete the solution | `deploy/Uninstall-ModernUi.ps1` or delete the line |
+| First paint | the stock look shows for a moment while the app starts, then switches | modern from the first frame, with a loading screen |
+| Supported? | uses supported parts only (web resources, an application-ribbon button) | edits a Microsoft file |
+
+Both use the same three files: `modern.config.js` (settings), `modern.js` (runtime) and `modern.css` (styles).
+
+**Release package:** `node tools/build-release.js` writes `dist/ModernUI-<version>.zip` with this README, `solution/` (the two solution zips), `server-file/` (`uclient/modern` + `deploy/` scripts) and `preview/` (console preview). That zip is what you send to another organisation; it holds nothing organisation-specific.
+
+### How the solution works
+
+The solution adds an **Appearance** button to the Unified Interface top bar (application ribbon, `Mscrm.GlobalTab.New`, hidden in the classic web client). The top bar is drawn on every page, and drawing it evaluates the button's enable rule. That rule, `mui_ModernUI_boot` in `mui_/modernui/loader.js`, loads the settings and the runtime into the main window. Once Modern UI runs it hides this button (it has its own Appearance button). The button stays visible only for users who switched to the classic look, so they can turn Modern UI back on.
+
+Contents (publisher `ModernUI`, prefix `mui`):
+
+| Web resource | |
 |---|---|
-| `uclient/main.htm` | **one line added** (loads `/uclient/modern/modern.js`) |
-| `uclient/modern/` | **new folder**: `modern.js`, `modern.css`, `fonts/` |
+| `mui_/modernui/loader.js` | the button's enable rule and action |
+| `mui_/modernui/modern.config.js` | **settings** - edit this one |
+| `mui_/modernui/modern.js` | runtime |
+| `mui_/modernui/modern.css` | styles, with the fonts inlined (a web resource cannot be a `.woff2`) |
+| `mui_/modernui/icon.svg` | the button icon |
 
-No other Dynamics file is touched. To go back to the stock look, delete that one line.
+### Install the solution
 
-## Folder layout
+1. **Settings → Solutions → Import** → `dist/ModernUI_1_2_0_0_managed.zip`.
+2. **Publish All Customizations**, wait about a minute, then refresh the app with Ctrl+F5.
 
-```
-original/              exact copy of the server's uclient folder (SHA-256 verified, see SHA256SUMS-server.txt) - never edit
-uclient/               working copy = original + the one-line main.htm patch + modern/   (this is what gets deployed)
-  modern/modern.js     CONFIG block at the top (the part you edit) + runtime
-  modern/modern.css    design tokens + component styles
-  modern/fonts/        Inter (Latin) + Vazirmatn (Persian), SIL Open Font License
-preview/ModernUI-console-preview.js   paste-into-console preview (generated)
-deploy/                Install-ModernUi.ps1 / Uninstall-ModernUi.ps1
-tools/                 preview harness (Playwright), console-preview builder, probes
-```
+- **Base language.** An import only works when the solution's language matches the organisation's base language. The zips in `dist/` are built for English (1033). For another base language run `node tools/build-solution.js --lang <LCID>`.
+- **Change the settings** in CRM: open the web resource `mui_/modernui/modern.config.js` (Settings → Customizations → Customize the System → Web Resources), edit, save, publish. Your edit sits on top of the managed solution, so later upgrades keep it. Or keep one settings file per brand and build with `node tools/build-solution.js --config brands/contoso.config.js`.
+- **Upgrade:** import the newer managed zip (raise `--version` when you build one yourself).
+- **Remove:** delete the solution. The button and the web resources go with it and every user gets the stock look back.
+- **Why managed:** a managed solution's top-bar button is merged with the organisation's own ribbon customisations. `ModernUI_1_2_0_0.zip` (unmanaged) is the editable source: importing an unmanaged application ribbon **replaces** the org's existing unmanaged top-bar customisations, so only import it into an org that has none.
 
-## See it without deploying anything
-
-**Option 1: browser console (quickest).** Open any app page (`main.aspx?appid=…`), press F12 and go to **Console**. Paste the whole content of `preview/ModernUI-console-preview.js` and press Enter. Chrome and Edge may first ask you to type `allow pasting`. The page switches to the new UI immediately, and reloading the page brings back the stock look. Rebuild the file after editing CSS or JS with `node tools/build-console-preview.js`.
-
-**Option 2: preview harness (what a real deployment would show).** This opens a real browser. It injects the same `main.htm` line on every page load and serves `uclient/modern` from this folder:
+### Install the server file
 
 ```powershell
-.\tools\Preview-ModernUi.ps1 -AppId 50e684e0-6b18-a733-aa59-18650736bfe1 -Headed -KeepOpen     # click around yourself
-.\tools\Preview-ModernUi.ps1 -AppId <id> -Theme dark -Steps "shot:home;goto:pagetype=entitylist&etn=contact;shot:grid"
+.\deploy\Install-ModernUi.ps1 -Server crm-app-01 -DryRun                  # read-only check
+.\deploy\Install-ModernUi.ps1 -Server crm-app-01,crm-app-02 -RecycleAppPool # backup -> copy modern\ -> add/upgrade the line
+.\deploy\Uninstall-ModernUi.ps1 -Server crm-app-01 -RecycleAppPool         # backup -> remove the line (-RemoveFiles deletes modern\)
 ```
 
-## Install / roll back (your call; the scripts never run by themselves)
+- Pass `-Credential` (or `-CredentialFile` with an `Export-Clixml`'d credential) when your own Windows account is not an admin on the server.
+- Backups go to `C:\ModernUiBackup\<timestamp>` on each server, outside the web root.
+- The line is inserted in place, so the script works after a CRM update changed `main.htm`. An older Modern UI line is upgraded. A `modern.config.js` already on the server is kept (it holds your settings) unless you pass `-OverwriteConfig`.
+- Recycling CRMAppPool briefly interrupts every org on that server. Do it only if a normal refresh doesn't show the change.
+- **Manual install:** copy `uclient\modern` to `CRMWeb\uclient\modern`. In `CRMWeb\uclient\main.htm`, add the line from `uclient\modern\INJECT.txt` just before `<!-- css -->`. Keep the file's UTF-8 BOM.
+
+**Per user, either install:**
+- `?modernui=off` in the address bar gives the stock look in that tab; `?modernui=on` brings Modern UI back.
+- Appearance → **Use the classic look** turns it off in that browser.
+
+## See it without installing anything
+
+**Browser console.** Open any app page (`main.aspx?appid=…`), press F12, go to **Console**, paste the whole of `preview/ModernUI-console-preview.js` and press Enter. Chrome and Edge may first ask you to type `allow pasting`. Reloading the page brings the stock look back. Rebuild the file after editing with `node tools/build-console-preview.js`.
+
+**Preview harness** (a real browser that behaves like an installed copy, see [Testing](#testing-read-only)):
 
 ```powershell
-.\deploy\Install-ModernUi.ps1 -DryRun            # read-only check of the server
-.\deploy\Install-ModernUi.ps1 -RecycleAppPool    # backup -> copy modern\ -> add the line -> recycle CRMAppPool
-.\deploy\Uninstall-ModernUi.ps1 -RecycleAppPool  # backup -> remove the line (add -RemoveFiles to delete modern\)
+$env:MODERNUI_ORG_URL = 'https://<server>/<org>'
+.\tools\Preview-ModernUi.ps1 -AppId <app id> -Headed -KeepOpen               # as the server-file install
+.\tools\Preview-ModernUi.ps1 -AppId <app id> -Solution -Headed -KeepOpen     # as the solution install
 ```
-
-- Backups go to `C:\ModernUiBackup\<timestamp>` on the server, outside the web root.
-- The line is inserted in place, so the scripts work even after a CRM update changes `main.htm`. The patch and unpatch logic was checked byte for byte against this copy.
-- Recycling CRMAppPool restarts its 4 workers and briefly interrupts all three orgs. Do it only if a normal refresh doesn't show the change.
-
-**Manual install:** copy `uclient\modern` to `CRMWeb\uclient\modern`. In `CRMWeb\uclient\main.htm`, add the line from `uclient\modern\INJECT.txt` just before `<!-- css -->`. Keep the file's UTF-8 BOM.
-
-**Only Development switches on.** The server hosts Development, Staging and Test. `CONFIG.enabledOrgs` in `modern.js` is `['Development']`, so the other orgs keep the stock look even with the line installed.
-
-**Per user:**
-- `?modernui=off` in the URL gives the stock look in that tab; `?modernui=on` brings the Modern UI back.
-- Appearance panel → **Use the classic look** turns it off in that browser.
-
-**After every CRM cumulative update**, check that the line is still in `main.htm`, because updates replace that file. Re-running `Install-ModernUi.ps1` is safe.
 
 ## What users get
 
-- **Design system.** OKLCH tokens drive everything: canvas, surfaces, text, borders, accent, semantic colours, radius, elevation and motion. Changing one hue number rebrands the whole UI.
-- **Light, dark and system themes.** Dynamics' own CSS (Fela, Fabric, Wijmo grid, controls, `Styles.css`) is re-pointed to the tokens at runtime, so dark mode covers the whole app, not just the parts we styled. The automated leak check found no light leftovers on dashboards, forms, menus or grids.
-- **Accent per user and per app.** There are 8 presets, plus `CONFIG.apps` to give each app its own colour, so users always know which app they're in.
-- **Shell.**
-  - A glassy top bar with the brand mark and an app-switcher pill.
-  - A **Search or jump to… (Ctrl K)** pill, a theme toggle and an appearance panel.
-  - A soft sidebar with a raised selection pill and an accent indicator.
-  - A card-style area switcher.
-- **Pages.**
-  - Command bars with rounded buttons and a primary **New** / **Save** button.
-  - Form headers with a large title and squircle avatar, underline tabs, and sections shown as cards on a tinted canvas.
-  - Calm field rows, modern inputs with hover and focus rings, and rounded lookups, timelines, dialogs (blurred backdrop), flyouts and menus.
-  - Grids with sticky-style headers, hover and selection tints, and accent links.
-  - Dashboards with card tiles.
-- **Command palette (Ctrl+K or Ctrl+Shift+P).**
-  - Recent records (remembered in this browser).
-  - Every sitemap entry of the current app.
-  - **Live record search** in the table you're on, through the Web API. It works with Persian; for example, «پرست» finds 7 contacts.
-  - Actions: new record, refresh, home, back, advanced find, settings, theme, density and accent.
-  - Fallback "search all records".
-- **Other UX.**
-  - `/` focuses the grid search box.
-  - A branded splash screen while the app boots.
-  - Page-enter motion, which honours *reduced motion*.
-  - Comfortable and compact density.
-  - Thin scrollbars.
-  - Self-hosted Inter and Vazirmatn fonts, so no outside CDN is needed.
-  - The Modern UI chrome speaks English or Persian and goes right-to-left for RTL users.
+- **A different layout, not a reskin.**
+  - The top bar and the sidebar are one continuous "chrome"; every page floats in a rounded panel inside it.
+  - The selected site-map item merges into the page panel (concave corners), so the two read as one container.
+  - Tabs are pills, header fields are chips, the business process flow is a stepper in the accent colour.
+  - The app selector is a rounded pill; the area switcher is a card.
+  - `layout: 'flat'` gives an edge-to-edge page instead.
+- **Typography.** Vazirmatn (Latin + Persian/Arabic) by default, with its metrics matched to Segoe UI so the client's own layout keeps its line boxes. Inter and the system font are options.
+- **Design system.** OKLCH tokens drive canvas, surfaces, text, borders, accent, semantic colours, radius, elevation and motion. One hue number rebrands everything.
+- **Light, dark and system themes.** Dynamics' own CSS (Fela, Fabric, the Wijmo grid, controls, `Styles.css`) is re-pointed to the tokens at runtime, so dark mode covers the whole app. Switching theme plays a circular reveal from the toggle (or a fade, or nothing: `themeTransition`).
+- **Dark embedded pages.** Optional dark mode for HTML web resources and other pages in iframes that have no dark style of their own (smart invert that keeps images and videos as they are). Users switch it in Appearance; admins set the default with `forceDark`.
+- **Accent per user and per app.** Eight presets (add your own), and `apps` gives each app its own colour.
+- **Appearance panel (theme designer).** Theme, accent, density, layout, font, motion, dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
+- **Command palette (Ctrl+K / Ctrl+Shift+P).** Recent records, every site-map entry of the app, live record search in the current table (Web API), actions (new, refresh, home, back, advanced find, settings, theme, density, accent, dark embedded pages).
+- **Other.** `/` focuses the grid search box, page-enter motion (honours *reduce motion*), comfortable and compact density, thin scrollbars, self-hosted fonts (no outside CDN), English and Persian texts, right-to-left aware.
+- **Responsive.** Works from wide screens down to phone width; command bars re-measure after every size, font or density change, so buttons never pile up.
 
-## Customising
+## Settings (`modern.config.js`)
 
-Everything lives in `modern.js` → `CONFIG`, at the top of the file:
+Every value is optional; the file documents each one. The main groups:
 
 ```js
-enabledOrgs: ['Development'],                 // ['*'] = every org on the server
-brand: { name: 'Orchid', initial: 'O', logoUrl: '' },
-theme: { mode: 'system', accent: 'orchid', accentHue: null, density: 'comfortable', chrome: 'surface', darkWebResources: 'keep' },
-apps:  { 'op_NurseManagement': { accent: 'rose' }, 'Customer Service Hub': { accent: 'ocean' } },
-language: 'auto',
-features: { commandPalette: true, recordSearch: true, recentRecords: true, ... },
-extensions: [ ... ]
+window.ModernUIConfig = {
+  enabled: true, enabledOrgs: ['*'], disabledOrgs: [], enabledApps: ['*'], disabledApps: [],
+  rollout: 'everyone',                 // or 'opt-in': users turn it on themselves (pilot on a shared org)
+  brand: { name: 'Dynamics 365', initial: '', logoUrl: '', pageTitleSuffix: '' },
+  theme: { mode: 'system', accent: 'indigo', accentHue: null, accentChroma: null, density: 'comfortable',
+           layout: 'inset', chrome: 'surface', font: 'vazirmatn', radius: 1, motion: 'full',
+           themeTransition: 'reveal', forceDark: 'off', aliasColors: [], autoAliasOrgTheme: true },
+  accents: { indigo: { h: 268, c: 0.17, en: 'Indigo', fa: 'نیلی' }, /* … */ },
+  apps: { 'MyApp': { accent: 'teal' }, 'LegacyApp': { disabled: true } },
+  userCanChange: { theme: true, accent: true, density: true, layout: true, font: true, motion: true,
+                   forceDark: true, language: true, classic: true },
+  language: 'auto', strings: { en: { search: 'Find…' } },
+  features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true,
+              recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true },
+  themeFrames: ['#AppLandingPage'],
+  extensions: []
+};
 ```
 
-- **Brand colour:** set `theme.accentHue` to any OKLCH hue from 0 to 360, or pick a preset from `ACCENTS`.
-- **Branded top bar:** `chrome: 'brand'` gives an accent-tinted header instead of the neutral one.
-- **Tokens:** the `:root.m-on` block at the top of `modern.css` holds them all. Dark-mode values are in the `[data-m-theme="dark"]` block.
-- **Per-page CSS hooks:** `<html>` carries `data-m-page` (dashboard, entitylist, entityrecord …), `data-m-etn`, `data-m-theme` and `data-m-density`. For example:
-  `.m-on[data-m-etn="new_nurse"] h1[data-id="header_title"] { … }`
-- **Extensions (your own UI per app, page or table):**
+- **The org theme's colours** (Settings → Themes): with `autoAliasOrgTheme` the runtime reads the default Theme record, and colours near its hues follow the accent. Add more in `aliasColors`.
+- **Branded top bar:** `chrome: 'brand'` gives an accent-tinted chrome instead of the neutral one.
+- **Per-page CSS hooks:** `<html>` carries `data-m-page` (dashboard, entitylist, entityrecord …), `data-m-etn`, `data-m-theme`, `data-m-density`, `data-m-layout`, `data-m-host` (`solution` / `server` / `preview`).
+- **Extensions** (your own CSS/JS per app, page or table):
 
 ```js
 extensions: [{
-  name: 'nurse-banner',
-  when: { app: 'op_NurseManagement', page: 'entityrecord', etn: 'new_nurse' },
+  name: 'account-banner',
+  when: { app: 'MyApp', page: 'entityrecord', etn: 'account' },
   css: '.m-on [data-id="form-header"] { background: var(--m-accent-soft) !important; }',
-  onEnter: function (ctx, M) { /* ctx = { appId, page, etn, id, theme } ; Xrm is available */ },
+  onEnter: function (ctx, M) { /* ctx = { appId, page, etn, id, theme }; Xrm is available */ },
   onLeave: function (ctx, M) { }
 }]
 ```
 
-  At runtime you can also call `ModernUI.register({...})`, `ModernUI.addCommand({ title, icon, run })` (this adds an item to the palette), `ModernUI.on('page' | 'theme' | 'ready', fn)`, `ModernUI.setTheme('dark')`, `ModernUI.setAccent('teal')` and `ModernUI.tokens()`.
-- **Your HTML web resources** run in iframes, so they keep their own styles. To make one match the app, add this one line:
+- **Runtime API:** `ModernUI.setTheme('dark')`, `setAccent('teal')`, `setDensity('compact')`, `setPref('forceDark', 'on')`, `openPalette()`, `openAppearance()`, `register({...})`, `addCommand({ title, icon, run })`, `on('page' | 'theme' | 'ready', fn)`, `tokens()`, `relayout()`, `enable()` / `disable()`.
+- **Your HTML web resources** keep their own styles. To make one match the app, add:
   `if (parent.ModernUI && parent.ModernUI.adoptInto) parent.ModernUI.adoptInto(document);`
-  It gives the page the tokens (`var(--m-accent)` and the rest), the fonts and the current theme. It is re-applied when the user switches theme.
+  It gives the page the tokens (`var(--m-accent)` …), the fonts and the current theme, and follows theme switches.
+
+## Folder layout
+
+```
+uclient/modern/          the product: modern.config.js, modern.js, modern.css, fonts/, INJECT.txt
+uclient/main.htm         the server's main.htm + the one line (server-file install)
+solution/                loader.js + icon.svg (solution-only parts)
+dist/                    built solutions + web resources (node tools/build-solution.js)
+preview/                 paste-into-console preview (node tools/build-console-preview.js)
+deploy/                  server-file install / uninstall scripts
+tools/                   test harness, all-apps suite, tours, probes
+original/                untouched copy of the server's uclient folder, for comparison - never edit
+```
 
 ## How it works (for maintainers)
 
-1. `main.htm` loads `modern.js` in `<head>`, before the UCI scripts. If the org isn't enabled, the browser lacks OKLCH support (older than Chrome/Edge 111), or the user turned it off, the script exits and Dynamics is untouched. Any error inside it is caught.
-2. **Stylesheet remapper.**
-   - It walks every same-origin stylesheet and patches `CSSStyleSheet.insertRule`, through which Fela and Fabric add rules at runtime. It also watches new `<style>` and `<link>` elements.
-   - Each colour declaration is classified by property, lightness and hue, then replaced with a token. Dynamics blues become accent tokens, greys become surface, text and border tokens, the old navy becomes chrome, and error reds become the danger token.
-   - `Segoe UI` font families become `var(--m-font)`, with matching weights. Icon fonts are left alone.
-   - High-contrast media rules are skipped.
-3. `modern.css` shapes the components through stable hooks: `data-id`, `id` and ARIA roles. It never targets Fela's generated class names, because those change between builds. Grid row geometry is computed by Wijmo in JavaScript, so grids only get colours and type.
-4. The palette, the appearance panel and the top-bar tools are appended to `<body>`, outside React's tree, so re-renders never remove them. They hide while a modal dialog is open.
+1. The runtime starts from `main.htm` (server file) or from the top-bar enable rule (solution). It exits and leaves Dynamics untouched when the org or app isn't enabled, the browser lacks OKLCH / `:has()` support (older than Chrome/Edge 111), or the user turned it off. Errors inside are caught.
+2. **Stylesheet remapper.** It walks every same-origin stylesheet and patches `CSSStyleSheet.insertRule` (Fela and Fabric add rules through it), and watches new `<style>`/`<link>` elements. Each colour declaration is classified by property, lightness and hue and replaced with a token: Dynamics blues → accent, greys → surface/text/border, the navy header → chrome, error reds → danger. `Segoe UI` becomes `var(--m-font)`. High-contrast rules are skipped.
+3. `modern.css` shapes components through stable hooks only (`data-id`, `id`, ARIA roles), never Fela's generated class names. It never changes widths inside command bars (the client measures them to decide what goes into the overflow menu), and after anything that changes sizes the runtime asks the client to re-measure.
+4. The palette, the appearance panel and the top-bar tools live outside React's tree, so re-renders never remove them. They hide while a modal dialog is open.
 
 ## Known limits
 
-- This is an unsupported customisation of server files. Microsoft updates replace `main.htm`, so re-run the installer after each one.
-- The following are not restyled: custom HTML web resources (iframes; see `adoptInto`), legacy classic dialogs, report viewers and anything else rendered in an iframe. Charts are still broken on this server, as before.
-- The full RTL shell was tested by emulation. The Modern UI chrome is RTL-aware and the CSS uses logical properties, but a real Persian-language user session should be checked by eye.
-- The theme, accent, density and recent-records choices are stored in each browser's local storage. They are not shared between devices.
+- Legacy classic dialogs, report viewers and other cross-origin iframes are not restyled (dark embedded pages can still darken them).
+- Choices (theme, accent, density, recent records) are stored per browser, not per user across devices. The language choice is a CRM user setting and follows the user.
+- Right-to-left: this client build only mirrors the layout for Hebrew and Arabic users. The RTL design was tested by emulating a mirrored Persian session.
+- The solution install shows the stock look for a moment on a full page load, until the top bar is drawn.
 
-## Tools
+## Testing (read-only)
 
-| Command | What it does |
-|---|---|
-| `node tools/build-console-preview.js` | rebuilds `preview/ModernUI-console-preview.js` |
-| `tools/Preview-ModernUi.ps1` | live preview on an org (`-Off` = stock UI, `-Theme dark`, `-Rtl`, `-Headed -KeepOpen`) |
-| `tools/evals/darkleaks.js` | lists elements still painting light colours in dark mode (`eval:` step) |
-| `tools/evals/outline.js`, `at.js`, `palette.js`, `stack.js` | DOM and style probes used while building |
+```powershell
+$env:MODERNUI_ORG_URL = 'https://<server>/<org>'
+.\tools\Test-ModernUi.ps1                                            # every app: stock + modern light + modern dark -> report.html
+.\tools\Test-ModernUi.ps1 -Runs solution-light,solution-dark         # the same through the solution loader
+.\tools\Test-ModernUi.ps1 -Runs modern-light-rtl                     # mirrored (right-to-left) session
+.\tools\Preview-ModernUi.ps1 -AppId <id> -Steps "@tools\tours\interactions.txt"   # menus, dialogs, pickers, BPF, quick create, apps page, sizes
+.\tools\Preview-ModernUi.ps1 -AppId <id> -Solution -Steps "@tools\tours\solution.txt"
+```
 
-The preview tools sign in with your cached credential (`~/.dataverse/ifd.cred`) and use the Playwright copy in `Dynamics365OnPremiseAI\uitest`.
+- The all-apps suite reads the org's app list and opens, per app, the home page, the first site-map entries and the first records of the first lists. Every page is screenshotted and checked against the stock run: Modern UI errors, truncated or clipped text, top-bar overlaps, and in dark mode anything still painting light colours. `report.html` shows stock and modern side by side.
+- **Nothing is written.** Every opened record gets a save blocker (autosave included), dialogs are cancelled, only a browser's "leave page?" prompt is accepted.
+- `-Solution` / `solution-*` runs behave like the installed solution: they serve `dist/webresources` and run `loader.js` in the top bar's ribbon frame, as the button's enable rule does. Build first with `node tools/build-solution.js`.
+- The tours contain record ids from a test org; replace them with records of yours.
+- The tools sign in with a cached credential (`~/.dataverse/ifd.cred`, an `Export-Clixml`'d PSCredential) and need Playwright (`-PlaywrightPath`).
+
+## Licences
+
+Fonts: Vazirmatn and Inter, SIL Open Font License (`uclient/modern/fonts/OFL-*.txt`). Icons adapted from Feather Icons (MIT).

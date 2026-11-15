@@ -1,103 +1,70 @@
 /*!
- * Orchid Modern UI for Dynamics 365 Unified Interface (9.1 on-premises, client 1.4.9331)
- * ------------------------------------------------------------------------------------
- * Loaded by ONE line in uclient/main.htm. Everything else lives in this folder:
- *   modern.js   - CONFIG (edit me) + runtime
- *   modern.css  - design tokens + component styles
- *   fonts/      - Inter (Latin) + Vazirmatn (Persian), SIL Open Font License
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.2.0
+ * --------------------------------------------------------------------------------------------------
+ * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
+ * Two ways to install, same files:
+ *   - solution (recommended): web resources + one Appearance button on the application ribbon whose
+ *     enable rule loads this runtime into the main window (no server files changed)
+ *   - server file: one line in uclient/main.htm (loads earliest: splash, no flash of the stock look)
  *
- * Safety: the runtime only switches on for the orgs listed in CONFIG.enabledOrgs, in browsers that
- * support modern CSS colour functions, and never when the user turned it off. Any error inside it is
- * caught, so the worst case is the ordinary Dynamics look - never a broken CRM.
- *   ?modernui=off  in the URL  -> classic look for this browser tab (?modernui=on brings it back)
- *   Appearance panel -> "Classic look" -> classic look in this browser until switched back on
- * Icons: adapted from Feather Icons (MIT).
+ * Safety: switches on only where the config allows it, in browsers with modern CSS colour support, and
+ * never when the user turned it off. Errors inside are caught; the worst case is the ordinary look.
+ *   ?modernui=off / ?modernui=on in the address bar, or the "classic look" switch in Appearance.
+ * Icons adapted from Feather Icons (MIT). Fonts: Vazirmatn, Inter (SIL Open Font License).
  */
 (function () {
     'use strict';
+    var W = window, D = document, HTML = D.documentElement;
+    var VERSION = '1.2.0';
+    var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
+    var HOST = W.ModernUIHost || {};                             // set by the solution loader
+    if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
 
     /* =============================================================================================
-     * 1. CONFIG - the only part you normally edit
+     * 1. Configuration: defaults merged with window.ModernUIConfig (modern.config.js)
      * ============================================================================================= */
-    var CONFIG = {
-        version: '1.1.0',
-
-        // Org unique names that get the new UI (the server hosts several). ['*'] = every org.
-        enabledOrgs: ['Development'],
-
-        brand: {
-            name: 'Orchid',           // shown in the top bar instead of "Dynamics 365"
-            initial: 'O',             // letter in the logo tile (ignored when logoUrl is set)
-            logoUrl: '',              // optional square image, e.g. '/uclient/modern/logo.svg'
-            pageTitleSuffix: ''       // e.g. ' · Orchid' appended to the browser tab title
-        },
-
+    var DEFAULTS = {
+        enabled: true, enabledOrgs: ['*'], disabledOrgs: [], enabledApps: ['*'], disabledApps: [], rollout: 'everyone',
+        brand: { name: 'Dynamics 365', initial: '', logoUrl: '', pageTitleSuffix: '' },
         theme: {
-            mode: 'system',           // default for new users: 'light' | 'dark' | 'system'
-            accent: 'orchid',         // default accent preset (see ACCENTS below) ...
-            accentHue: null,          // ... or an exact OKLCH hue 0-360 (overrides the preset)
-            density: 'comfortable',   // 'comfortable' | 'compact'
-            chrome: 'surface',        // top bar: 'surface' (light/dark neutral) | 'brand' (accent-tinted)
-            motion: 'full',           // 'full' | 'reduced'
-            darkWebResources: 'keep', // custom HTML web resources (iframes) in dark mode: 'keep' | 'invert'
-            font: 'vazirmatn',        // 'vazirmatn' (Persian + Latin) | 'inter' | 'system' (Segoe UI)
-            layout: 'inset',          // 'inset' = page floats in the chrome | 'flat'
-            // The org theme's own brand colours (Settings > Themes) that should follow the accent too:
-            // the process (BPF) colour and anything within 6 degrees of its hue.
-            aliasColors: ['#E83D0F']
+            mode: 'system', accent: 'indigo', accentHue: null, accentChroma: null, density: 'comfortable', layout: 'inset',
+            chrome: 'surface', font: 'vazirmatn', radius: 1, motion: 'full', themeTransition: 'reveal', forceDark: 'off',
+            aliasColors: [], autoAliasOrgTheme: true
         },
-
-        // Per-app overrides, keyed by app id, unique name or display name.
-        apps: {
-            'op_NurseManagement': { accent: 'rose' },
-            '50e684e0-6b18-a733-aa59-18650736bfe1': { accent: 'rose' },
-            'Customer Service Hub': { accent: 'ocean' }
+        accents: {
+            indigo: { h: 268, c: 0.17, en: 'Indigo', fa: 'نیلی' },
+            violet: { h: 300, c: 0.17, en: 'Violet', fa: 'بنفش' },
+            blue: { h: 245, c: 0.15, en: 'Blue', fa: 'آبی' },
+            teal: { h: 192, c: 0.11, en: 'Teal', fa: 'فیروزه‌ای' },
+            emerald: { h: 158, c: 0.13, en: 'Emerald', fa: 'زمردی' },
+            amber: { h: 62, c: 0.15, en: 'Amber', fa: 'کهربایی' },
+            rose: { h: 8, c: 0.17, en: 'Rose', fa: 'گلبهی' },
+            graphite: { h: 260, c: 0.025, en: 'Graphite', fa: 'گرافیتی' }
         },
-
-        // Microsoft pages that live in same-origin iframes and get the same theme (CSS selectors).
+        apps: {},
+        userCanChange: { theme: true, accent: true, density: true, layout: true, font: true, motion: true, forceDark: true, language: true, classic: true },
+        language: 'auto', strings: {},
+        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true },
         themeFrames: ['#AppLandingPage'],
-
-        // UI language of the Modern UI chrome: 'auto' (follows the CRM UI direction), 'en' or 'fa'.
-        language: 'auto',
-
-        features: {
-            commandPalette: true,     // Ctrl+K / Ctrl+Shift+P
-            topBarSearch: true,       // the "Search or jump to" pill in the top bar
-            appearancePanel: true,    // theme / accent / density panel
-            recordSearch: true,       // palette searches records of the entity you are on (Web API)
-            recentRecords: true,      // palette remembers the last records you opened (this browser)
-            slashToSearch: true,      // "/" focuses the grid search box
-            pageTransitions: true,
-            splash: true              // branded loading screen
-        },
-
-        // Extensions: your own CSS/JS per app / page / entity. Example (remove the leading //):
-        // { name: 'nurse-form-accent', when: { app: 'op_NurseManagement', etn: 'op_nurse' },
-        //   css: '.m-on [data-id="header_title"]{letter-spacing:0}',
-        //   onEnter: function (ctx, M) {}, onLeave: function (ctx, M) {} }
         extensions: []
     };
-
-    // Accent presets: OKLCH hue + chroma. One number rebrands the whole UI.
-    var ACCENTS = {
-        orchid: { h: 300, c: 0.17, en: 'Orchid', fa: 'ارکیده' },
-        indigo: { h: 268, c: 0.17, en: 'Indigo', fa: 'نیلی' },
-        ocean: { h: 245, c: 0.15, en: 'Ocean', fa: 'اقیانوسی' },
-        teal: { h: 192, c: 0.11, en: 'Teal', fa: 'فیروزه‌ای' },
-        emerald: { h: 158, c: 0.13, en: 'Emerald', fa: 'زمردی' },
-        amber: { h: 62, c: 0.15, en: 'Amber', fa: 'کهربایی' },
-        rose: { h: 8, c: 0.17, en: 'Rose', fa: 'گلبهی' },
-        graphite: { h: 260, c: 0.025, en: 'Graphite', fa: 'گرافیتی' }
-    };
+    function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+    function merge(base, over) {
+        var out = {};
+        Object.keys(base).forEach(function (k) { out[k] = base[k]; });
+        if (isObj(over)) Object.keys(over).forEach(function (k) {
+            out[k] = (isObj(base[k]) && isObj(over[k]) && k !== 'accents' && k !== 'apps' && k !== 'strings') ? merge(base[k], over[k]) : over[k];
+        });
+        return out;
+    }
+    var CONFIG = merge(DEFAULTS, W.ModernUIConfig || {});
+    var ACCENTS = isObj(CONFIG.accents) && Object.keys(CONFIG.accents).length ? CONFIG.accents : DEFAULTS.accents;
+    CONFIG.version = VERSION;
 
     /* =============================================================================================
      * 2. Boot guard
      * ============================================================================================= */
-    var W = window, D = document, HTML = D.documentElement;
-    var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // set by the console preview build
-    if (W.ModernUI && (W.ModernUI.active || !PREVIEW)) return;  // loaded twice
     var P = W.__preload || {};
-
     var store = {
         get: function (k, s) { try { return (s ? sessionStorage : localStorage).getItem('modernui.' + k); } catch (e) { return null; } },
         set: function (k, v, s) { try { (s ? sessionStorage : localStorage).setItem('modernui.' + k, v); } catch (e) { } },
@@ -105,97 +72,137 @@
     };
     var qs = location.search || '';
     if (/[?&]modernui=(0|off|false)\b/i.test(qs)) store.set('off', '1', true);
-    if (/[?&]modernui=(1|on|true)\b/i.test(qs)) { store.del('off', true); store.del('off'); }
+    if (/[?&]modernui=(1|on|true)\b/i.test(qs)) { store.del('off', true); store.del('off'); store.set('optin', '1'); }
 
     function supported() {
-        try { return !!(W.CSS && CSS.supports('color', 'oklch(0.5 0.1 200)') && CSS.supports('selector(:is(a))') && W.MutationObserver && W.WeakSet); } catch (e) { return false; }
+        try { return !!(W.CSS && CSS.supports('color', 'oklch(0.5 0.1 200)') && CSS.supports('selector(:has(a))') && W.MutationObserver && W.WeakSet); } catch (e) { return false; }
     }
-    function orgEnabled() {
-        var list = CONFIG.enabledOrgs || [];
+    function listHas(list, values) {
+        list = [].concat(list || []);
         if (list.indexOf('*') >= 0) return true;
-        var org = String(P.org || '').toLowerCase();
-        for (var i = 0; i < list.length; i++) if (String(list[i]).toLowerCase() === org) return true;
-        return false;
+        var low = list.map(function (s) { return String(s).toLowerCase(); });
+        return values.some(function (v) { return v && low.indexOf(String(v).toLowerCase()) >= 0; });
     }
-    var reason = !supported() ? 'browser' : PREVIEW ? '' : !orgEnabled() ? 'org' : (store.get('off', true) || store.get('off')) ? 'user' : '';
-    W.ModernUI = { version: CONFIG.version, active: !reason, reason: reason, enable: function () { store.del('off'); store.del('off', true); location.reload(); } };
+    var bootAppId = ((/[?&]appid=([^&#]+)/i.exec(qs) || [])[1] || '').toLowerCase();
+    var appNames = {};
+    try { appNames = JSON.parse(store.get('appnames') || '{}'); } catch (e) { }
+    function appKeys(id) { var n = appNames[id] || {}; return [id, n.u, n.d]; }
+    function appAllowed(keys) {
+        if (!keys[0]) return true;
+        if (listHas(CONFIG.disabledApps, keys)) return false;
+        if (!listHas(CONFIG.enabledApps, keys)) return false;
+        var ov = appOverride(keys);
+        return !ov.disabled;
+    }
+    function appOverride(keys) {
+        var a = CONFIG.apps || {};
+        for (var i = 0; i < keys.length; i++) if (keys[i]) for (var k in a) if (k.toLowerCase() === String(keys[i]).toLowerCase()) return a[k] || {};
+        return {};
+    }
+    var reason = !supported() ? 'browser'
+        : (PREVIEW ? '' : !CONFIG.enabled ? 'disabled'
+            : (!listHas(CONFIG.enabledOrgs, [P.org]) || (CONFIG.disabledOrgs || []).length && listHas(CONFIG.disabledOrgs, [P.org])) ? 'org'
+            : !appAllowed(appKeys(bootAppId)) ? 'app'
+            : (store.get('off', true) || store.get('off')) ? 'user'
+            : (CONFIG.rollout === 'opt-in' && !store.get('optin')) ? 'opt-in' : '');
+    W.ModernUI = {
+        version: VERSION, active: !reason, reason: reason, host: HOST.mode || (PREVIEW ? 'preview' : 'server'),
+        enable: function () { store.del('off'); store.del('off', true); store.set('optin', '1'); location.reload(); }
+    };
     if (reason) return;
 
-    var BASE = (function () {
+    var BASE = HOST.base || (function () {
         var s = D.currentScript && D.currentScript.src;
         return s ? s.replace(/[^/]*(\?.*)?$/, '') : '/uclient/modern/';
     })();
 
     /* =============================================================================================
-     * 3. Strings
+     * 3. Strings (Modern UI's own texts; the CRM's texts are untouched)
      * ============================================================================================= */
-    var RTL = !!P.isRTL;
-    var LANG = CONFIG.language === 'auto' ? (RTL ? 'fa' : 'en') : CONFIG.language;
     var STR = {
         en: {
             search: 'Search or jump to…', recent: 'Recent', navigate: 'Navigate', records: 'Records', actions: 'Actions', appearance: 'Appearance',
             noResults: 'No results', searchAll: 'Search all records for “{q}”', newRecord: 'New {e}', refresh: 'Refresh page',
             advFind: 'Advanced find', settings: 'Personal settings', home: 'Go to home', back: 'Go back', toggleNav: 'Show / hide site map',
-            light: 'Light', dark: 'Dark', system: 'System', theme: 'Theme', accent: 'Accent colour', appDefault: 'App default',
+            light: 'Light', dark: 'Dark', system: 'System', theme: 'Theme', accent: 'Accent colour', appDefault: 'Default',
             density: 'Density', comfortable: 'Comfortable', compact: 'Compact', motion: 'Motion', full: 'Full', reduced: 'Reduced',
-            classic: 'Use the classic look', classicHint: 'Switch back any time with ?modernui=on in the address bar.',
-            hints: '↑↓ move · ↵ open · Esc close', switchTheme: 'Switch to {t} theme', setDensity: 'Density: {d}', setAccent: 'Accent: {a}',
-            openRecord: 'Open', searching: 'Searching…', focusSearch: 'Search this view', shortcuts: 'Shortcuts',
-            font: 'Font', system2: 'System', layout: 'Layout', floating: 'Floating', flat: 'Flat'
+            classic: 'Use the classic look', hints: '↑↓ move · ↵ open · Esc close', switchTheme: 'Switch to {t} theme',
+            setDensity: 'Density: {d}', setAccent: 'Accent: {a}', font: 'Font', layout: 'Layout', floating: 'Floating', flat: 'Flat',
+            embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
+            language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
+            langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System'
         },
         fa: {
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
             noResults: 'نتیجه‌ای پیدا نشد', searchAll: 'جستجوی «{q}» در همهٔ رکوردها', newRecord: '{e} جدید', refresh: 'تازه‌سازی صفحه',
             advFind: 'جستجوی پیشرفته', settings: 'تنظیمات شخصی', home: 'صفحهٔ اصلی', back: 'بازگشت', toggleNav: 'نمایش / پنهان‌کردن منو',
-            light: 'روشن', dark: 'تیره', system: 'سیستم', theme: 'پوسته', accent: 'رنگ اصلی', appDefault: 'پیش‌فرض برنامه',
+            light: 'روشن', dark: 'تیره', system: 'سیستم', theme: 'پوسته', accent: 'رنگ اصلی', appDefault: 'پیش‌فرض',
             density: 'تراکم', comfortable: 'راحت', compact: 'فشرده', motion: 'حرکت', full: 'کامل', reduced: 'کاهش‌یافته',
-            classic: 'استفاده از ظاهر کلاسیک', classicHint: 'با ‎?modernui=on‎ در نشانی می‌توانید دوباره برگردید.',
-            hints: '↑↓ جابه‌جایی · ↵ باز کردن · Esc بستن', switchTheme: 'رفتن به پوستهٔ {t}', setDensity: 'تراکم: {d}', setAccent: 'رنگ اصلی: {a}',
-            openRecord: 'باز کردن', searching: 'در حال جستجو…', focusSearch: 'جستجو در این نما', shortcuts: 'میان‌برها',
-            font: 'قلم', system2: 'سیستم', layout: 'چیدمان', floating: 'شناور', flat: 'ساده'
+            classic: 'استفاده از ظاهر کلاسیک', hints: '↑↓ جابه‌جایی · ↵ باز کردن · Esc بستن', switchTheme: 'رفتن به پوستهٔ {t}',
+            setDensity: 'تراکم: {d}', setAccent: 'رنگ اصلی: {a}', font: 'قلم', layout: 'چیدمان', floating: 'شناور', flat: 'ساده',
+            embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
+            language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
+            langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم'
         }
     };
+    function uiLangId() {
+        try { var x = W.Xrm; var id = x && x.Utility && x.Utility.getGlobalContext().userSettings.languageId; if (id) { store.set('lcid', String(id)); return id; } } catch (e) { }
+        return +store.get('lcid') || 0;
+    }
+    function lang() {
+        if (CONFIG.language && CONFIG.language !== 'auto') return CONFIG.language;
+        var id = uiLangId();
+        return id === 1065 ? 'fa' : id ? 'en' : (P.isRTL ? 'fa' : 'en');
+    }
+    function uiDir() { return lang() === 'fa' ? 'rtl' : 'ltr'; }
     function t(k, vars) {
-        var s = (STR[LANG] || STR.en)[k] || STR.en[k] || k;
+        var L = lang(), over = CONFIG.strings || {};
+        var s = (over[L] && over[L][k]) || (STR[L] && STR[L][k]) || (over.en && over.en[k]) || STR.en[k] || k;
         if (vars) for (var v in vars) s = s.replace('{' + v + '}', vars[v]);
         return s;
     }
 
     /* =============================================================================================
-     * 4. Styles + fonts (our own sheets are marked data-m-skip so the remapper leaves them alone)
+     * 4. Styles + fonts (our own sheets carry data-m-skip so the remapper leaves them alone)
      * ============================================================================================= */
-    function addLink(href) {
-        var l = D.createElement('link');
-        l.rel = 'stylesheet'; l.href = href; l.setAttribute('data-m-skip', '');
-        (D.head || HTML).appendChild(l);
-        return l;
+    function nudgeLayout() {           // the client measures command bars on resize: re-measure after we change sizes
+        [60, 400, 1200].forEach(function (ms) { setTimeout(function () { try { W.dispatchEvent(new Event('resize')); } catch (e) { } }, ms); });
     }
-    function fontUrl(f) { return (PREVIEW && PREVIEW.fonts && PREVIEW.fonts[f]) || BASE + 'fonts/' + f; }
+    function fontUrl(f) { return BASE + 'fonts/' + f; }
     if (PREVIEW && PREVIEW.css) {
         var ps = D.createElement('style');
-        ps.setAttribute('data-m-skip', ''); ps.id = 'm-preview-css'; ps.textContent = PREVIEW.css;
+        ps.setAttribute('data-m-skip', ''); ps.id = 'm-css'; ps.textContent = PREVIEW.css;
         (D.head || HTML).appendChild(ps);
+        nudgeLayout();
     } else {
-        addLink(BASE + 'modern.css?v=' + encodeURIComponent(CONFIG.version));
-        ['vazirmatn-latin.woff2', 'vazirmatn-arabic.woff2'].forEach(function (f) {
+        var link = D.createElement('link');
+        link.rel = 'stylesheet'; link.id = 'm-css'; link.setAttribute('data-m-skip', '');
+        link.href = HOST.cssUrl || (BASE + 'modern.css?v=' + encodeURIComponent(VERSION));
+        link.addEventListener('load', nudgeLayout);
+        (D.head || HTML).appendChild(link);
+        if (!HOST.inlineFonts) ['vazirmatn-latin.woff2', 'vazirmatn-arabic.woff2'].forEach(function (f) {
             var l = D.createElement('link'); l.rel = 'preload'; l.as = 'font'; l.type = 'font/woff2'; l.crossOrigin = 'anonymous';
             l.href = fontUrl(f); (D.head || HTML).appendChild(l);
         });
     }
+    if (D.fonts && D.fonts.ready) D.fonts.ready.then(nudgeLayout);
 
     /* =============================================================================================
      * 5. Theme engine - attributes + custom properties on <html>
      * ============================================================================================= */
-    var ctx = { org: P.org || '', appId: '', appName: '', page: '', etn: '', id: '', theme: 'light' };
+    var ctx = { org: P.org || '', appId: bootAppId, appUnique: (appNames[bootAppId] || {}).u, appName: (appNames[bootAppId] || {}).d, page: '', etn: '', id: '', theme: 'light' };
     var mqDark = W.matchMedia ? W.matchMedia('(prefers-color-scheme: dark)') : null;
     var mqMotion = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : null;
-
-    function appOverride() {
-        var a = CONFIG.apps || {}, keys = [ctx.appId, ctx.appUnique, ctx.appName];
-        for (var i = 0; i < keys.length; i++) if (keys[i]) for (var k in a) if (k.toLowerCase() === String(keys[i]).toLowerCase()) return a[k];
-        return {};
+    var USERKEYS = { theme: 'theme', accent: 'accent', density: 'density', layout: 'layout', font: 'font', motion: 'motion', forceDark: 'forceDark' };
+    function curApp() { return appOverride([ctx.appId, ctx.appUnique, ctx.appName]); }
+    function pref(name) {
+        var can = CONFIG.userCanChange || {};
+        var userVal = USERKEYS[name] && can[name] !== false ? store.get(name) : null;
+        var ov = curApp();
+        var cfgName = name === 'theme' ? 'mode' : name;
+        return userVal || ov[cfgName] || ov[name] || CONFIG.theme[cfgName];
     }
-    function pref(name) { return store.get(name) || appOverride()[name] || CONFIG.theme[name === 'theme' ? 'mode' : name]; }
+    function reducedMotion() { return pref('motion') === 'reduced' || (mqMotion && mqMotion.matches); }
 
     function applyTheme() {
         var mode = pref('theme');
@@ -206,33 +213,58 @@
         HTML.setAttribute('data-m-mode', mode);
         HTML.setAttribute('data-m-density', pref('density') || 'comfortable');
         HTML.setAttribute('data-m-chrome', pref('chrome') || 'surface');
-        HTML.setAttribute('data-m-motion', (pref('motion') === 'reduced' || (mqMotion && mqMotion.matches)) ? 'reduced' : 'full');
-        HTML.setAttribute('data-m-lang', LANG);
-        HTML.setAttribute('data-m-wr', CONFIG.theme.darkWebResources || 'keep');
+        HTML.setAttribute('data-m-motion', reducedMotion() ? 'reduced' : 'full');
+        HTML.setAttribute('data-m-lang', lang());
         HTML.setAttribute('data-m-font', pref('font') || 'vazirmatn');
         HTML.setAttribute('data-m-layout', pref('layout') || 'inset');
-        var userAccent = store.get('accent');
-        var ov = appOverride();
-        var acc = ACCENTS[userAccent] || ACCENTS[ov.accent] || ACCENTS[CONFIG.theme.accent] || ACCENTS.orchid;
-        var hue = (!userAccent && ov.accentHue != null) ? ov.accentHue : (!userAccent && !ov.accent && CONFIG.theme.accentHue != null) ? CONFIG.theme.accentHue : acc.h;
+        HTML.setAttribute('data-m-forcedark', pref('forceDark') === 'on' ? 'on' : 'off');
+        HTML.setAttribute('data-m-host', W.ModernUI.host);
+        var ov = curApp(), userAccent = (CONFIG.userCanChange || {}).accent !== false ? store.get('accent') : null;
+        var acc = ACCENTS[userAccent] || ACCENTS[ov.accent] || ACCENTS[CONFIG.theme.accent] || ACCENTS[Object.keys(ACCENTS)[0]];
+        var hue = userAccent ? acc.h : ov.accentHue != null ? ov.accentHue : ov.accent ? acc.h : CONFIG.theme.accentHue != null ? CONFIG.theme.accentHue : acc.h;
+        var chroma = userAccent ? acc.c : ov.accentChroma != null ? ov.accentChroma : CONFIG.theme.accentChroma != null ? CONFIG.theme.accentChroma : acc.c;
         HTML.style.setProperty('--m-h', String(hue));
-        HTML.style.setProperty('--m-c', String(acc.c));
-        HTML.style.setProperty('--m-brand-name', JSON.stringify(CONFIG.brand.name || 'Dynamics 365'));
-        HTML.style.setProperty('--m-brand-initial', JSON.stringify(CONFIG.brand.initial || (CONFIG.brand.name || 'D').charAt(0)));
+        HTML.style.setProperty('--m-c', String(chroma));
+        HTML.style.setProperty('--m-rs', String(CONFIG.theme.radius == null ? 1 : CONFIG.theme.radius));
+        var name = CONFIG.brand.name || 'Dynamics 365';
+        HTML.style.setProperty('--m-brand-name', JSON.stringify(name));
+        HTML.style.setProperty('--m-brand-initial', JSON.stringify(CONFIG.brand.initial || name.charAt(0).toUpperCase()));
         if (CONFIG.brand.logoUrl) { HTML.style.setProperty('--m-brand-logo', 'url("' + CONFIG.brand.logoUrl + '")'); HTML.setAttribute('data-m-logo', ''); }
         var meta = D.querySelector('meta[name="theme-color"]');
         if (!meta && D.head) { meta = D.createElement('meta'); meta.name = 'theme-color'; D.head.appendChild(meta); }
-        if (meta) meta.content = dark ? '#16171d' : '#ffffff';
+        if (meta) meta.content = dark ? '#16151c' : '#f1f0f6';
         emit('theme', ctx);
-        if (typeof syncFrames === 'function') syncFrames();
+        syncFrames();
     }
-    if (mqDark && mqDark.addEventListener) mqDark.addEventListener('change', function () { if (pref('theme') === 'system') applyTheme(); });
+    if (mqDark && mqDark.addEventListener) mqDark.addEventListener('change', function () { if (pref('theme') === 'system') themed(applyTheme); });
+
+    // Switch with an animation: a circle grows from the button that was clicked (View Transitions API).
+    var lastPointer = null;
+    D.addEventListener('pointerdown', function (e) { lastPointer = { x: e.clientX, y: e.clientY }; }, true);
+    function themed(change, origin) {
+        var kind = CONFIG.theme.themeTransition || 'reveal';
+        if (kind === 'none' || reducedMotion()) { change(); return; }
+        if (kind === 'reveal' && D.startViewTransition) {
+            var p = origin || lastPointer || { x: innerWidth - 60, y: 24 };
+            var r = Math.hypot(Math.max(p.x, innerWidth - p.x), Math.max(p.y, innerHeight - p.y));
+            HTML.style.setProperty('--m-vt-x', p.x + 'px'); HTML.style.setProperty('--m-vt-y', p.y + 'px'); HTML.style.setProperty('--m-vt-r', Math.ceil(r) + 'px');
+            HTML.classList.add('m-vt');
+            try {
+                var vt = D.startViewTransition(change);
+                vt.finished.then(function () { HTML.classList.remove('m-vt'); }, function () { HTML.classList.remove('m-vt'); });
+                return;
+            } catch (e) { HTML.classList.remove('m-vt'); }
+        }
+        HTML.classList.add('m-theming');
+        change();
+        setTimeout(function () { HTML.classList.remove('m-theming'); }, 520);
+    }
 
     /* =============================================================================================
-     * 6. Stylesheet remapper - re-themes Dynamics' own CSS (Fela, Fabric, Wijmo, controls, Styles.css)
-     *    Every colour declaration is classified (property + lightness + hue) and replaced by a token.
-     *    Dynamics blues -> accent tokens, greys -> surface/text/border tokens, "Segoe UI" -> our font.
-     *    The tokens change with the theme, so light/dark/accent switch instantly with no re-scan.
+     * 6. Stylesheet remapper - re-themes the client's own CSS (Fela, Fabric, Wijmo, controls, Styles.css)
+     *    Every colour declaration is classified (property + lightness + hue) and replaced by a token:
+     *    the client's blues and the org theme's colours -> accent, greys -> surface/text/border,
+     *    "Segoe UI" -> our font. Tokens change with the theme, so switching needs no re-scan.
      * ============================================================================================= */
     var COLOR_PROPS = {
         'color': 'fg', 'background-color': 'bg', 'fill': 'fg', 'stroke': 'fg', 'caret-color': 'fg', '-webkit-text-fill-color': 'fg',
@@ -245,17 +277,9 @@
         gainsboro: [220, 220, 220], whitesmoke: [245, 245, 245], dimgray: [105, 105, 105], dimgrey: [105, 105, 105], blue: [0, 0, 255], navy: [0, 0, 128], maroon: [128, 0, 0]
     };
     var RGB_RE = /^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i;
-    var seen = new WeakSet();
-    var ALIAS_HUES = (CONFIG.theme.aliasColors || []).map(function (c) { var v = parseColor(c); return v ? hsl(v)[0] : null; }).filter(function (h) { return h != null; });
-    function hsl(v) {
-        var r = v[0], g = v[1], b = v[2], max = Math.max(r, g, b), min = Math.min(r, g, b), C = (max - min) / 255, h = 0;
-        if (C > 0) { if (max === r) h = 60 * (((g - b) / (max - min)) % 6); else if (max === g) h = 60 * ((b - r) / (max - min) + 2); else h = 60 * ((r - g) / (max - min) + 4); if (h < 0) h += 360; }
-        return [h, C, (max + min) / 510];
-    }
-    var tokenCache = {};
-
+    var seen = new WeakSet(), tokenCache = {};
     function parseColor(v) {
-        v = v.trim().toLowerCase();
+        v = String(v).trim().toLowerCase();
         var m = RGB_RE.exec(v);
         if (m) { var a = m[4] == null ? 1 : (m[4].slice(-1) === '%' ? parseFloat(m[4]) / 100 : parseFloat(m[4])); return [+m[1], +m[2], +m[3], a]; }
         if (NAMED[v]) return NAMED[v].concat(1);
@@ -265,25 +289,29 @@
         }
         return null;
     }
+    function hueOf(v) {
+        var r = v[0], g = v[1], b = v[2], max = Math.max(r, g, b), min = Math.min(r, g, b), h = 0;
+        if (max === min) return null;
+        if (max === r) h = 60 * (((g - b) / (max - min)) % 6); else if (max === g) h = 60 * ((b - r) / (max - min) + 2); else h = 60 * ((r - g) / (max - min) + 4);
+        return h < 0 ? h + 360 : h;
+    }
+    var ALIAS_HUES = [];
+    function setAliases(colors) {
+        var hs = [];
+        (colors || []).forEach(function (c) { var v = parseColor(c); if (!v) return; var h = hueOf(v); var mx = Math.max(v[0], v[1], v[2]), mn = Math.min(v[0], v[1], v[2]); if (h != null && (mx - mn) / 255 > 0.15) hs.push(h); });
+        ALIAS_HUES = hs;
+    }
+    var storedAliases = []; try { storedAliases = JSON.parse(store.get('alias.' + String(P.org || '').toLowerCase()) || '[]'); } catch (e) { }
+    setAliases((CONFIG.theme.aliasColors || []).concat(storedAliases));
 
     function token(kind, rgba) {
         var r = rgba[0], g = rgba[1], b = rgba[2], a = rgba[3];
         if (a === 0) return null;
         var max = Math.max(r, g, b), min = Math.min(r, g, b), L = (max + min) / 510, C = (max - min) / 255;
         var S = C === 0 ? 0 : C / (1 - Math.abs(2 * L - 1));
-        var hue = 0;
-        if (C > 0) {
-            if (max === r) hue = 60 * (((g - b) / (max - min)) % 6);
-            else if (max === g) hue = 60 * ((b - r) / (max - min) + 2);
-            else hue = 60 * ((r - g) / (max - min) + 4);
-            if (hue < 0) hue += 360;
-        }
-        var neutral = S < 0.2 || C < 0.03;
-        if (neutral) {
-            if (a < 1) {
-                if (L > 0.5) return 'rgb(var(--m-paper) / ' + a + ')';
-                return a < 0.3 ? 'rgb(var(--m-ink) / ' + a + ')' : null;   // stronger black = scrims/shadows: keep
-            }
+        var hue = hueOf(rgba) || 0;
+        if (S < 0.2 || C < 0.03) {                                    // greys
+            if (a < 1) { if (L > 0.5) return 'rgb(var(--m-paper) / ' + a + ')'; return a < 0.3 ? 'rgb(var(--m-ink) / ' + a + ')' : null; }
             if (kind === 'bg') return L >= 0.985 ? 'surface' : L >= 0.95 ? 'surface-2' : L >= 0.9 ? 'surface-3' : L >= 0.8 ? 'surface-4' : L >= 0.55 ? 'fill' : L >= 0.25 ? 'fill-strong' : 'inverse';
             if (kind === 'fg') return L <= 0.3 ? 'text' : L <= 0.5 ? 'text-2' : L <= 0.75 ? 'text-3' : L < 0.93 ? 'text-disabled' : 'on-color';
             if (kind === 'bd') return L >= 0.985 ? 'surface' : L >= 0.95 ? 'surface-2' : L >= 0.88 ? 'divider' : L >= 0.75 ? 'border' : L >= 0.5 ? 'border-strong' : 'border-contrast';
@@ -291,19 +319,16 @@
             return null;
         }
         var aliased = S > 0.5 && ALIAS_HUES.some(function (ah) { var d = Math.abs(hue - ah); return Math.min(d, 360 - d) <= 6; });
-        if (aliased || (hue >= 188 && hue <= 240)) {          // the Dynamics blues + org theme colours -> brand accent
+        if (aliased || (hue >= 188 && hue <= 240)) {                 // the client's blues + org theme colours
             if (a < 1) return 'color-mix(in oklch, var(--m-accent) ' + Math.round(a * 100) + '%, transparent)';
             if (kind === 'bg') return L < 0.22 ? 'chrome' : L < 0.62 ? 'accent' : L < 0.8 ? 'accent-muted' : L < 0.9 ? 'accent-soft-2' : 'accent-soft';
             if (kind === 'fg') return L < 0.22 ? 'accent-strong' : L < 0.72 ? 'link' : 'accent-muted';
             if (kind === 'bd') return L < 0.72 ? 'accent' : 'accent-soft-2';
             if (kind === 'ol') return 'focus';
         }
-        if ((hue < 14 || hue > 346) && S > 0.45 && L > 0.25 && L < 0.62 && a === 1) {   // error reds
-            if (kind === 'fg' || kind === 'bd') return 'danger';
-        }
+        if ((hue < 14 || hue > 346) && S > 0.45 && L > 0.25 && L < 0.62 && a === 1 && (kind === 'fg' || kind === 'bd')) return 'danger';
         return null;
     }
-
     function mapValue(kind, v) {
         if (!v || v.indexOf('var(') >= 0) return null;
         var key = kind + '|' + v;
@@ -313,7 +338,6 @@
         tokenCache[key] = out;
         return out;
     }
-
     var ICON_FONT = /mdl2|symbol|icon|crmmdl|d365shell|fabric|codicon/i;
     function processStyle(st) {
         for (var p in COLOR_PROPS) {
@@ -332,7 +356,6 @@
             if (w && (!st.getPropertyValue('font-weight') || /^(400|normal)$/.test(st.getPropertyValue('font-weight')))) st.setProperty('font-weight', w, pr);
         }
     }
-
     function processRules(rules) {
         if (!rules) return;
         for (var i = 0; i < rules.length; i++) {
@@ -348,59 +371,57 @@
             } catch (e) { /* one odd rule must not stop the rest */ }
         }
     }
-
-    function skipSheet(ss) {
-        var n = ss && ss.ownerNode;
-        return !n || (n.hasAttribute && n.hasAttribute('data-m-skip'));
-    }
-    function processSheet(ss) {
-        if (!ss || skipSheet(ss)) return;
-        var rules; try { rules = ss.cssRules; } catch (e) { return; }     // cross-origin
-        processRules(rules);
-    }
+    function skipSheet(ss) { var n = ss && ss.ownerNode; return !n || (n.hasAttribute && n.hasAttribute('data-m-skip')); }
+    function processSheet(ss) { if (!ss || skipSheet(ss)) return; var rules; try { rules = ss.cssRules; } catch (e) { return; } processRules(rules); }
     var sheetCount = -1;
-    function scanAll() {
+    function scanAll(force) {
         var list = D.styleSheets;
-        if (list.length === sheetCount && arguments[0] !== true) return;
+        if (list.length === sheetCount && force !== true) return;
         sheetCount = list.length;
         for (var i = 0; i < list.length; i++) processSheet(list[i]);
     }
-
-    // New rules from CSS-in-JS libraries go through insertRule: remap them before they ever paint.
-    (function patchInsertRule() {
-        var proto = W.CSSStyleSheet && CSSStyleSheet.prototype;
+    function rescanAll() { seen = new WeakSet(); tokenCache = {}; scanAll(true); syncFrames(true); }
+    function patchInsertRule(win) {
+        var proto = win.CSSStyleSheet && win.CSSStyleSheet.prototype;
         if (!proto || proto.__mPatched) return;
         var orig = proto.insertRule;
-        proto.insertRule = function (rule, index) {
-            var i = orig.apply(this, arguments);
-            try { if (!skipSheet(this)) processRules([this.cssRules[i]]); } catch (e) { }
-            return i;
-        };
+        proto.insertRule = function () { var i = orig.apply(this, arguments); try { if (!skipSheet(this)) processRules([this.cssRules[i]]); } catch (e) { } return i; };
         proto.__mPatched = true;
-    })();
-
-    // New <style>/<link> elements and text written into <style> elements.
-    function watchNode(n) {
-        if (!n || n.nodeType !== 1) return;
-        if (n.tagName === 'STYLE') { processSheet(n.sheet); }
-        else if (n.tagName === 'LINK' && /stylesheet/i.test(n.rel) && !n.hasAttribute('data-m-skip')) {
-            if (n.sheet) processSheet(n.sheet);
-            n.addEventListener('load', function () { processSheet(n.sheet); });
-        }
     }
-    var styleObserver = new MutationObserver(function (muts) {
-        for (var i = 0; i < muts.length; i++) {
-            var m = muts[i], tg = m.target;
-            if (m.type === 'characterData') { if (tg.parentNode && tg.parentNode.tagName === 'STYLE') processSheet(tg.parentNode.sheet); continue; }
-            if (tg.tagName === 'STYLE') { processSheet(tg.sheet); continue; }
-            for (var j = 0; j < m.addedNodes.length; j++) watchNode(m.addedNodes[j]);
-        }
-    });
-    styleObserver.observe(D.head || HTML, { childList: true, subtree: true, characterData: true });
+    patchInsertRule(W);
+    function watchStyles(doc) {
+        new MutationObserver(function (muts) {
+            for (var i = 0; i < muts.length; i++) {
+                var m = muts[i], tg = m.target;
+                if (m.type === 'characterData') { if (tg.parentNode && tg.parentNode.tagName === 'STYLE') processSheet(tg.parentNode.sheet); continue; }
+                if (tg.tagName === 'STYLE') { processSheet(tg.sheet); continue; }
+                for (var j = 0; j < m.addedNodes.length; j++) {
+                    var n = m.addedNodes[j];
+                    if (!n || n.nodeType !== 1) continue;
+                    if (n.tagName === 'STYLE') processSheet(n.sheet);
+                    else if (n.tagName === 'LINK' && /stylesheet/i.test(n.rel) && !n.hasAttribute('data-m-skip')) { if (n.sheet) processSheet(n.sheet); n.addEventListener('load', function (ev) { processSheet(ev.target.sheet); }); }
+                }
+            }
+        }).observe(doc.head || doc.documentElement, { childList: true, subtree: true, characterData: true });
+    }
+    watchStyles(D);
     scanAll(true);
-    setInterval(scanAll, 1500);                                   // stragglers (styles inside <body>)
+    setInterval(scanAll, 1500);
 
-    // Inline colours in style="" attributes that matter in dark mode are handled in modern.css.
+    // The org's own Theme record (Settings > Themes): its colours follow the accent too (e.g. the BPF colour).
+    function loadOrgTheme() {
+        if (!CONFIG.theme.autoAliasOrgTheme || !P.org) return;
+        var cols = ['navbarbackgroundcolor', 'navbarshelfcolor', 'headercolor', 'processcontrolcolor', 'globallinkcolor', 'selectedlinkeffect', 'hoverlinkeffect', 'accentcolor', 'maincolor', 'defaultentitycolor', 'defaultcustomentitycolor'];
+        fetch('/' + P.org + '/api/data/v9.0/themes?$select=' + cols.join(',') + '&$filter=isdefaulttheme%20eq%20true', { credentials: 'include', headers: { Accept: 'application/json', 'OData-Version': '4.0' } })
+            .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+                var th = j && j.value && j.value[0]; if (!th) return;
+                var found = cols.map(function (c) { return th[c]; }).filter(function (v) { return v && /^#[0-9a-f]{6}$/i.test(v); });
+                var key = 'alias.' + String(P.org).toLowerCase();
+                var before = store.get(key) || '[]', after = JSON.stringify(found);
+                store.set(key, after);
+                if (before !== after) { setAliases((CONFIG.theme.aliasColors || []).concat(found)); rescanAll(); }
+            }).catch(function () { });
+    }
 
     /* =============================================================================================
      * 7. Events + page context
@@ -410,19 +431,13 @@
     function off(evt, fn) { var l = listeners[evt] || []; var i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); }
     function emit(evt, data) { (listeners[evt] || []).slice().forEach(function (fn) { try { fn(data, W.ModernUI); } catch (e) { warn(e); } }); }
     function warn(e) { try { console.warn('[ModernUI]', e); } catch (x) { } }
-
     function readContext() {
         var p = {};
         (location.search || '').replace(/^\?/, '').split('&').forEach(function (kv) {
             if (!kv) return; var i = kv.indexOf('='); var k = decodeURIComponent(i < 0 ? kv : kv.slice(0, i)).toLowerCase();
             try { p[k] = decodeURIComponent((i < 0 ? '' : kv.slice(i + 1)).replace(/\+/g, ' ')); } catch (e) { p[k] = ''; }
         });
-        return {
-            appId: (p.appid || ctx.appId || '').toLowerCase(),
-            page: (p.pagetype || '').toLowerCase(),
-            etn: (p.etn || '').toLowerCase(),
-            id: (p.id || '').replace(/[{}]/g, '').toLowerCase()
-        };
+        return { appId: (p.appid || ctx.appId || '').toLowerCase(), page: (p.pagetype || '').toLowerCase(), etn: (p.etn || '').toLowerCase(), id: (p.id || '').replace(/[{}]/g, '').toLowerCase() };
     }
     var lastHref = '';
     function checkLocation() {
@@ -436,18 +451,13 @@
         HTML.setAttribute('data-m-etn', ctx.etn || '');
         if (appChanged) { readAppProps(); applyTheme(); }
         if (prev.page !== ctx.page || prev.etn !== ctx.etn || prev.id !== ctx.id) {
-            runExtensions(prev);
-            emit('page', ctx);
+            runExtensions(); emit('page', ctx);
             if (ctx.page === 'entityrecord' && ctx.id) rememberRecord();
         }
     }
-    ['pushState', 'replaceState'].forEach(function (fn) {
-        var orig = history[fn];
-        history[fn] = function () { var r = orig.apply(this, arguments); setTimeout(checkLocation, 0); return r; };
-    });
+    ['pushState', 'replaceState'].forEach(function (fn) { var orig = history[fn]; history[fn] = function () { var r = orig.apply(this, arguments); setTimeout(checkLocation, 0); return r; }; });
     W.addEventListener('popstate', function () { setTimeout(checkLocation, 0); });
     setInterval(checkLocation, 700);
-
     function xrm() { return W.Xrm && W.Xrm.Utility ? W.Xrm : null; }
     function readAppProps() {
         var x = xrm();
@@ -457,6 +467,8 @@
                 if (!a) return;
                 var changed = ctx.appUnique !== a.uniqueName || ctx.appName !== a.displayName;
                 ctx.appUnique = a.uniqueName; ctx.appName = a.displayName;
+                if (ctx.appId) { appNames[ctx.appId] = { u: a.uniqueName, d: a.displayName }; store.set('appnames', JSON.stringify(appNames)); }
+                if (!appAllowed([ctx.appId, a.uniqueName, a.displayName]) && !store.get('appreload', true)) { store.set('appreload', '1', true); location.reload(); return; }
                 if (changed) applyTheme();
             }, function () { });
         } catch (e) { }
@@ -469,42 +481,32 @@
     var extensions = [];
     function matches(w) {
         if (!w) return true;
-        var test = function (rule, vals) {
-            if (rule == null) return true;
-            var arr = [].concat(rule).map(function (s) { return String(s).toLowerCase(); });
-            for (var i = 0; i < vals.length; i++) if (vals[i] && arr.indexOf(String(vals[i]).toLowerCase()) >= 0) return true;
-            return false;
-        };
+        var test = function (rule, vals) { return rule == null || listHas(rule, vals); };
         return test(w.app, [ctx.appId, ctx.appUnique, ctx.appName]) && test(w.page, [ctx.page]) && test(w.etn, [ctx.etn]) && (!w.test || w.test(ctx));
     }
     function register(ext) {
         if (!ext) return;
         if (ext.css) {
             ext._style = D.createElement('style');
-            ext._style.setAttribute('data-m-skip', '');
-            ext._style.setAttribute('data-m-ext', ext.name || '');
+            ext._style.setAttribute('data-m-skip', ''); ext._style.setAttribute('data-m-ext', ext.name || '');
             ext._style.textContent = ext.css;
-            ext._style.disabled = true;
             (D.head || HTML).appendChild(ext._style);
             ext._style.disabled = true;
         }
         extensions.push(ext);
-        if (ready) runExtensions({});
+        if (ready) runExtensions();
     }
     function runExtensions() {
         extensions.forEach(function (ext) {
-            var on_ = matches(ext.when);
-            if (ext._style) ext._style.disabled = !on_;
-            try {
-                if (on_ && ext.onEnter) ext.onEnter(ctx, W.ModernUI);
-                if (!on_ && ext._was && ext.onLeave) ext.onLeave(ctx, W.ModernUI);
-            } catch (e) { warn(e); }
-            ext._was = on_;
+            var hit = matches(ext.when);
+            if (ext._style) ext._style.disabled = !hit;
+            try { if (hit && ext.onEnter) ext.onEnter(ctx, W.ModernUI); if (!hit && ext._was && ext.onLeave) ext.onLeave(ctx, W.ModernUI); } catch (e) { warn(e); }
+            ext._was = hit;
         });
     }
 
     /* =============================================================================================
-     * 9. Small DOM helpers + icons
+     * 9. DOM helpers + icons
      * ============================================================================================= */
     function el(tag, attrs, kids) {
         var e = D.createElement(tag);
@@ -538,10 +540,12 @@
         rows: '<path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/>',
         drop: '<path d="M12 3.2s6.2 6.6 6.2 11.2a6.2 6.2 0 0 1-12.4 0C5.8 9.8 12 3.2 12 3.2z"/>',
         power: '<path d="M12 3v8.5"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/>',
-        check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
         sparkle: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
         globe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.6 5.4 3.6 8.5s-1.1 5.9-3.6 8.5c-2.5-2.6-3.6-5.4-3.6-8.5S9.5 6.1 12 3.5z"/>',
-        motion: '<path d="M4 12c2-4 4-4 6 0s4 4 6 0 3-3.5 4-2"/>'
+        motion: '<path d="M4 12c2-4 4-4 6 0s4 4 6 0 3-3.5 4-2"/>',
+        contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
+        type: '<path d="M5 7V5h14v2M9 19h6M12 5v14"/>',
+        panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16"/><rect x="11" y="8" width="7" height="8" rx="1.5"/>'
     };
     function icon(name, cls) {
         return '<svg class="m-ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.sparkle) + '</svg>';
@@ -557,17 +561,14 @@
         if (!s) return 0;
         if (s === q) return 100;
         if (s.indexOf(q) === 0) return 80;
-        var i = s.indexOf(' ' + q); if (i >= 0) return 65;
-        i = s.indexOf(q); if (i >= 0) return 50 - Math.min(i, 20);
+        if (s.indexOf(' ' + q) >= 0) return 65;
+        var i = s.indexOf(q); if (i >= 0) return 50 - Math.min(i, 20);
         if (q.length < 2) return 0;
-        var pos = 0, gaps = 0;                               // subsequence ("acnt" -> "accounts")
+        var pos = 0, gaps = 0;
         for (var k = 0; k < q.length; k++) { var f = s.indexOf(q[k], pos); if (f < 0) return 0; gaps += k ? f - pos : 0; pos = f + 1; }
         return gaps > q.length * 3 ? 0 : Math.max(1, 25 - gaps);
     }
-    function isTyping(e) {
-        var a = e.target || D.activeElement;
-        return a && (a.isContentEditable || /^(input|textarea|select)$/i.test(a.tagName));
-    }
+    function isTyping(e) { var a = e.target || D.activeElement; return a && (a.isContentEditable || /^(input|textarea|select)$/i.test(a.tagName)); }
 
     /* =============================================================================================
      * 10. Recent records (this browser only)
@@ -576,14 +577,13 @@
     function recents() { try { return JSON.parse(store.get(RKEY) || '[]'); } catch (e) { return []; } }
     function rememberRecord() {
         if (!CONFIG.features.recentRecords) return;
-        var want = { etn: ctx.etn, id: ctx.id, app: ctx.appId };
-        var tries = 0;
+        var want = { etn: ctx.etn, id: ctx.id, app: ctx.appId }, tries = 0;
         (function poll() {
             if (ctx.id !== want.id) return;
             var h = D.querySelector('[data-id="header_title"]');
             var title = h && (h.getAttribute('title') || h.textContent || '').trim();
             if (!title && tries++ < 20) return setTimeout(poll, 500);
-            if (!title || /^(new|جدید)/i.test(title) && !want.id) return;
+            if (!title) return;
             var en = D.querySelector('[data-id="entity_name_span"]');
             var list = recents().filter(function (r) { return r.id !== want.id; });
             list.unshift({ etn: want.etn, id: want.id, app: want.app, title: title, entity: en ? en.textContent.trim() : want.etn, t: Date.now() });
@@ -600,13 +600,8 @@
         if (x && x.Navigation && x.Navigation.openForm) { x.Navigation.openForm({ entityName: etn, entityId: id }); return; }
         location.href = location.pathname + '?appid=' + encodeURIComponent(ctx.appId) + '&pagetype=entityrecord&etn=' + encodeURIComponent(etn) + '&id=' + encodeURIComponent(id);
     }
-    function newRecord(etn) {
-        var x = xrm();
-        if (x && x.Navigation && x.Navigation.openForm) x.Navigation.openForm({ entityName: etn });
-    }
-    function searchAll(q) {
-        location.href = location.pathname + '?appid=' + encodeURIComponent(ctx.appId) + '&pagetype=search&searchText=' + encodeURIComponent(q) + '&searchType=0';
-    }
+    function newRecord(etn) { var x = xrm(); if (x && x.Navigation && x.Navigation.openForm) x.Navigation.openForm({ entityName: etn }); }
+    function searchAll(q) { location.href = location.pathname + '?appid=' + encodeURIComponent(ctx.appId) + '&pagetype=search&searchText=' + encodeURIComponent(q) + '&searchType=0'; }
     function sitemapEntries() {
         var out = [];
         D.querySelectorAll('li[data-id^="sitemap-entity-"]').forEach(function (li) {
@@ -616,7 +611,7 @@
             var grp = li.parentElement && li.parentElement.closest('[role="treeitem"]');
             var gh = grp && grp.querySelector('[data-id^="sitemap-sitemapAreaGroup-"]');
             var img = li.querySelector('img');
-            out.push({ label: label, group: gh ? gh.textContent.trim() : '', el: li, img: img ? img.src : '', selected: li.getAttribute('aria-selected') === 'true' });
+            out.push({ label: label, group: gh ? gh.textContent.trim() : '', el: li, img: img ? img.src : '' });
         });
         return out;
     }
@@ -630,6 +625,7 @@
         });
         return mdCache[etn];
     }
+    function accentName(k) { var a = ACCENTS[k] || {}; return a[lang()] || a.en || k; }
 
     /* =============================================================================================
      * 12. Command palette (Ctrl+K)
@@ -641,10 +637,11 @@
         var panel = el('div', { class: 'm-pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('search') }, [
             el('div', { class: 'm-pal-head' }, [el('span', { class: 'm-pal-lead', html: icon('search') }), input, el('kbd', { class: 'm-kbd', text: 'Esc' })]),
             list,
-            el('div', { class: 'm-pal-foot' }, [el('span', { text: t('hints') }), el('span', { class: 'm-pal-brand', html: icon('sparkle') + '<span>' + (CONFIG.brand.name || '') + ' · Modern UI</span>' })])
+            el('div', { class: 'm-pal-foot' }, [el('span', { text: t('hints') }), el('span', { class: 'm-pal-brand', html: icon('sparkle') + '<span></span>' })])
         ]);
+        panel.querySelector('.m-pal-brand span').textContent = (CONFIG.brand.name || '') + ' · Modern UI';
         var scrim = el('div', { class: 'm-scrim m-pal-scrim', onmousedown: function (e) { if (e.target === scrim) closePalette(); } }, [panel]);
-        scrim.setAttribute('dir', RTL ? 'rtl' : 'ltr');
+        scrim.setAttribute('dir', uiDir());
         D.body.appendChild(scrim);
         var state = { items: [], active: 0, seq: 0 };
         input.addEventListener('input', function () { render(); });
@@ -657,30 +654,26 @@
             } else if (e.key === 'Enter') { e.preventDefault(); run(state.items[state.active]); }
             else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
         });
-
         function actions() {
-            var a = [];
-            var dark = ctx.theme === 'dark';
-            a.push({ title: t('switchTheme', { t: t(dark ? 'light' : 'dark') }), icon: dark ? 'sun' : 'moon', run: function () { setTheme(dark ? 'light' : 'dark'); }, kw: 'theme dark light پوسته تیره روشن' });
+            var a = [], can = CONFIG.userCanChange || {}, dark = ctx.theme === 'dark';
+            if (can.theme !== false) a.push({ title: t('switchTheme', { t: t(dark ? 'light' : 'dark') }), icon: dark ? 'sun' : 'moon', run: function () { setTheme(dark ? 'light' : 'dark'); }, kw: 'theme dark light پوسته تیره روشن' });
             if (ctx.etn) a.push({ title: t('newRecord', { e: ctx.etnLabel || ctx.etn }), icon: 'plus', run: function () { newRecord(ctx.etn); }, kw: 'new create جدید ایجاد' });
-            a.push({ title: t('refresh'), icon: 'refresh', run: function () { if (!clickEl('[data-id$="RefreshModernButton"] button, [data-id$="RefreshModernButton"]')) location.reload(); }, kw: 'refresh reload تازه' });
+            a.push({ title: t('refresh'), icon: 'refresh', run: function () { if (!clickEl('[data-id$="RefreshModernButton"]')) location.reload(); }, kw: 'refresh reload تازه' });
             a.push({ title: t('home'), icon: 'home', run: function () { clickEl('li[data-id^="sitemap-entity-Home"]'); }, kw: 'home dashboard خانه' });
             a.push({ title: t('back'), icon: 'back', run: function () { history.back(); }, kw: 'back بازگشت' });
             a.push({ title: t('toggleNav'), icon: 'sidebar', run: function () { clickEl('[data-id="navbutton"]'); }, kw: 'sitemap menu nav منو' });
-            if (D.querySelector('[data-id="advancedFindLauncher"]')) a.push({ title: t('advFind'), icon: 'filter', run: function () { clickEl('[data-id="advancedFindLauncher"] button, [data-id="advancedFindLauncher"]'); }, kw: 'advanced find filter پیشرفته' });
-            a.push({ title: t('settings'), icon: 'gear', run: function () { clickEl('[data-id="personalSettingsLauncher"] button, [data-id="personalSettingsLauncher"]'); }, kw: 'settings options تنظیمات' });
-            a.push({ title: t('setDensity', { d: t(HTML.getAttribute('data-m-density') === 'compact' ? 'comfortable' : 'compact') }), icon: 'rows', run: function () { setDensity(HTML.getAttribute('data-m-density') === 'compact' ? 'comfortable' : 'compact'); }, kw: 'density compact comfortable تراکم' });
-            Object.keys(ACCENTS).forEach(function (k) { a.push({ title: t('setAccent', { a: ACCENTS[k][LANG] || ACCENTS[k].en }), icon: 'drop', swatch: k, run: function () { setAccent(k); }, kw: 'accent colour color رنگ ' + k, hideEmpty: true }); });
-            a.push({ title: t('appearance') + '…', icon: 'sliders', run: function () { openAppearance(); }, kw: 'appearance theme ظاهر' });
-            a.push({ title: t('classic'), icon: 'power', run: function () { setClassic(); }, kw: 'classic old کلاسیک', hideEmpty: true });
+            if (D.querySelector('[data-id="advancedFindLauncher"]')) a.push({ title: t('advFind'), icon: 'filter', run: function () { clickEl('[data-id="advancedFindLauncher"]'); }, kw: 'advanced find filter پیشرفته' });
+            a.push({ title: t('settings'), icon: 'gear', run: function () { clickEl('[data-id="personalSettingsLauncher"]'); }, kw: 'settings options تنظیمات' });
+            if (can.density !== false) a.push({ title: t('setDensity', { d: t(HTML.getAttribute('data-m-density') === 'compact' ? 'comfortable' : 'compact') }), icon: 'rows', run: function () { setPref('density', HTML.getAttribute('data-m-density') === 'compact' ? 'comfortable' : 'compact'); }, kw: 'density compact comfortable تراکم' });
+            if (can.forceDark !== false) a.push({ title: t('toggleForceDark', { s: t(pref('forceDark') === 'on' ? 'off' : 'on') }), icon: 'contrast', run: function () { setPref('forceDark', pref('forceDark') === 'on' ? 'off' : 'on'); }, kw: 'dark embedded web resource invert تیره', hideEmpty: true });
+            if (can.accent !== false) Object.keys(ACCENTS).forEach(function (k) { a.push({ title: t('setAccent', { a: accentName(k) }), icon: 'drop', swatch: k, run: function () { setAccent(k); }, kw: 'accent colour color رنگ ' + k, hideEmpty: true }); });
+            if (CONFIG.features.appearancePanel) a.push({ title: t('appearance') + '…', icon: 'sliders', run: function () { openAppearance(); }, kw: 'appearance theme language ظاهر زبان' });
+            if (can.classic !== false) a.push({ title: t('classic'), icon: 'power', run: function () { setClassic(); }, kw: 'classic old کلاسیک', hideEmpty: true });
             (W.ModernUI._commands || []).forEach(function (c) { a.push(c); });
             return a;
         }
-
         function render() {
-            var q = norm(input.value);
-            var groups = [];
-            var seq = ++state.seq;
+            var q = norm(input.value), groups = [], seq = ++state.seq;
             if (!q && CONFIG.features.recentRecords) {
                 var rec = recents().filter(function (r) { return !r.app || r.app === ctx.appId; }).slice(0, 6);
                 if (rec.length) groups.push({ title: t('recent'), items: rec.map(function (r) { return { title: r.title, sub: r.entity, icon: 'clock', run: function () { openRecord(r.etn, r.id); } }; }) });
@@ -696,7 +689,6 @@
             draw(groups);
             if (q.length >= 2 && ctx.etn && CONFIG.features.recordSearch) searchRecords(input.value.trim(), seq, groups);
         }
-
         var timer = null;
         function searchRecords(raw, seq, groups) {
             clearTimeout(timer);
@@ -705,13 +697,10 @@
                 var etn = ctx.etn;
                 entityMeta(etn).then(function (md) {
                     if (!md.name) return;
-                    var safe = raw.replace(/'/g, "''");
-                    var q = '?$select=' + md.name + '&$filter=contains(' + md.name + ",'" + encodeURIComponent(safe) + "')&$top=7";
+                    var q = '?$select=' + md.name + '&$filter=contains(' + md.name + ",'" + encodeURIComponent(raw.replace(/'/g, "''")) + "')&$top=7";
                     return x.WebApi.retrieveMultipleRecords(etn, q).then(function (res) {
                         if (seq !== state.seq) return;
-                        var items = (res.entities || []).map(function (r) {
-                            return { title: r[md.name] || '—', sub: md.label, icon: 'file', run: function () { openRecord(etn, r[md.idAttr]); } };
-                        });
+                        var items = (res.entities || []).map(function (r) { return { title: r[md.name] || '—', sub: md.label, icon: 'file', run: function () { openRecord(etn, r[md.idAttr]); } }; });
                         if (!items.length) return;
                         var g = groups.slice(); g.splice(0, 0, { title: t('records') + ' · ' + md.plural, items: items });
                         draw(g);
@@ -719,7 +708,6 @@
                 }).catch(function () { });
             }, 220);
         }
-
         function draw(groups) {
             list.innerHTML = '';
             state.items = []; state.active = 0;
@@ -769,54 +757,115 @@
     }
 
     /* =============================================================================================
-     * 13. Appearance panel
+     * 13. Appearance panel (theme designer)
      * ============================================================================================= */
+    var LCID = {
+        1025: 'ar', 1026: 'bg', 1027: 'ca', 1028: 'zh-TW', 1029: 'cs', 1030: 'da', 1031: 'de', 1032: 'el', 1033: 'en', 1035: 'fi', 1036: 'fr', 1037: 'he', 1038: 'hu',
+        1040: 'it', 1041: 'ja', 1042: 'ko', 1043: 'nl', 1044: 'nb', 1045: 'pl', 1046: 'pt-BR', 1048: 'ro', 1049: 'ru', 1050: 'hr', 1051: 'sk', 1053: 'sv', 1054: 'th',
+        1055: 'tr', 1057: 'id', 1058: 'uk', 1060: 'sl', 1061: 'et', 1062: 'lv', 1063: 'lt', 1065: 'fa', 1066: 'vi', 1069: 'eu', 1081: 'hi', 1086: 'ms', 1087: 'kk',
+        1110: 'gl', 2052: 'zh-CN', 2070: 'pt-PT', 2074: 'sr-Latn', 3076: 'zh-HK', 3082: 'es', 3098: 'sr-Cyrl'
+    };
+    function langName(lcid) {
+        var code = LCID[lcid];
+        if (!code) return String(lcid);
+        try { var own = new Intl.DisplayNames([code], { type: 'language' }).of(code); return own.charAt(0).toUpperCase() + own.slice(1); } catch (e) { return code; }
+    }
+    var provisioned = null;
+    function loadLanguages() {
+        if (provisioned) return Promise.resolve(provisioned);
+        return fetch('/' + P.org + '/api/data/v9.0/RetrieveProvisionedLanguages()', { credentials: 'include', headers: { Accept: 'application/json', 'OData-Version': '4.0' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { provisioned = (j && (j.RetrieveProvisionedLanguages || j.value)) || []; return provisioned; }, function () { provisioned = []; return provisioned; });
+    }
+    function setCrmLanguage(lcid, statusEl) {
+        var x = xrm(), uid = '';
+        try { uid = String(x.Utility.getGlobalContext().userSettings.userId || '').replace(/[{}]/g, ''); } catch (e) { }
+        if (!uid) return;
+        statusEl.textContent = t('reloading');
+        fetch('/' + P.org + '/api/data/v9.0/usersettingscollection(' + uid + ')', {
+            method: 'PATCH', credentials: 'include',
+            headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json', 'OData-Version': '4.0', 'OData-MaxVersion': '4.0' },
+            body: JSON.stringify({ uilanguageid: lcid, helplanguageid: lcid })
+        }).then(function (r) {
+            if (!r.ok) throw new Error(r.status);
+            store.set('lcid', String(lcid));
+            location.reload();
+        }).catch(function () { statusEl.textContent = t('langFailed'); });
+    }
     var app = null;
     function buildAppearance() {
+        var can = CONFIG.userCanChange || {};
         function seg(name, options, current, onPick) {
             var wrap = el('div', { class: 'm-seg', role: 'radiogroup', 'aria-label': t(name) });
             options.forEach(function (o) {
-                var b = el('button', { type: 'button', role: 'radio', class: 'm-seg-btn', 'aria-checked': String(o.v === current()), html: (o.icon ? icon(o.icon) : '') + '<span>' + o.label + '</span>' });
-                b.addEventListener('click', function () { onPick(o.v); refresh(); });
+                var b = el('button', { type: 'button', role: 'radio', class: 'm-seg-btn', 'aria-checked': String(o.v === current()), html: (o.icon ? icon(o.icon) : '') + '<span></span>' });
+                b.querySelector('span').textContent = o.label;
+                b.addEventListener('click', function (e) { onPick(o.v, e); refresh(); });
                 b._v = o.v; wrap.appendChild(b);
             });
             wrap._refresh = function () { Array.prototype.forEach.call(wrap.children, function (b) { b.setAttribute('aria-checked', String(b._v === current())); }); };
             return wrap;
         }
-        var segTheme = seg('theme', [{ v: 'light', label: t('light'), icon: 'sun' }, { v: 'dark', label: t('dark'), icon: 'moon' }, { v: 'system', label: t('system'), icon: 'monitor' }], function () { return pref('theme'); }, setTheme);
-        var segDensity = seg('density', [{ v: 'comfortable', label: t('comfortable'), icon: 'rows' }, { v: 'compact', label: t('compact'), icon: 'list' }], function () { return pref('density'); }, setDensity);
-        var segFont = seg('font', [{ v: 'vazirmatn', label: 'Vazirmatn' }, { v: 'inter', label: 'Inter' }, { v: 'system', label: t('system2') }], function () { return pref('font'); }, function (v) { store.set('font', v); applyTheme(); });
-        var segLayout = seg('layout', [{ v: 'inset', label: t('floating'), icon: 'sidebar' }, { v: 'flat', label: t('flat'), icon: 'rows' }], function () { return pref('layout'); }, function (v) { store.set('layout', v); applyTheme(); setTimeout(layoutTools, 50); });
-        var segMotion = seg('motion', [{ v: 'full', label: t('full'), icon: 'motion' }, { v: 'reduced', label: t('reduced'), icon: 'power' }], function () { return pref('motion'); }, function (v) { store.set('motion', v); applyTheme(); });
-        var sw = el('div', { class: 'm-swatches', role: 'radiogroup', 'aria-label': t('accent') });
-        var auto = el('button', { type: 'button', class: 'm-swatch m-swatch-auto', title: t('appDefault'), 'aria-label': t('appDefault'), html: icon('sparkle') });
-        auto.addEventListener('click', function () { store.del('accent'); applyTheme(); refresh(); });
-        sw.appendChild(auto);
-        Object.keys(ACCENTS).forEach(function (k) {
-            var a = ACCENTS[k];
-            var b = el('button', { type: 'button', class: 'm-swatch', title: a[LANG] || a.en, 'aria-label': a[LANG] || a.en, style: '--sw-h:' + a.h + ';--sw-c:' + a.c });
-            b._k = k; b.addEventListener('click', function () { setAccent(k); refresh(); });
-            sw.appendChild(b);
-        });
-        function refresh() {
-            segTheme._refresh(); segDensity._refresh(); segMotion._refresh(); segFont._refresh(); segLayout._refresh();
-            var cur = store.get('accent');
-            Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String(b._k ? b._k === cur : !cur)); });
+        var parts = [el('div', { class: 'm-pop-title', html: icon('sliders') + '<span></span>' })];
+        parts[0].querySelector('span').textContent = t('appearance');
+        var segs = [];
+        function section(label, node, hint) {
+            parts.push(el('div', { class: 'm-field-label', text: label }));
+            parts.push(node);
+            if (hint) parts.push(el('div', { class: 'm-field-hint', text: hint }));
+            if (node._refresh) segs.push(node);
         }
-        var classic = el('button', { type: 'button', class: 'm-link-btn', html: icon('power') + '<span>' + t('classic') + '</span>' });
-        classic.addEventListener('click', setClassic);
-        var panel = el('div', { class: 'm-pop m-appearance', role: 'dialog', 'aria-label': t('appearance') }, [
-            el('div', { class: 'm-pop-title', html: icon('sliders') + '<span>' + t('appearance') + '</span>' }),
-            el('div', { class: 'm-field-label', text: t('theme') }), segTheme,
-            el('div', { class: 'm-field-label', text: t('accent') }), sw,
-            el('div', { class: 'm-field-label', text: t('density') }), segDensity,
-            el('div', { class: 'm-field-label', text: t('layout') }), segLayout,
-            el('div', { class: 'm-field-label', text: t('font') }), segFont,
-            el('div', { class: 'm-field-label', text: t('motion') }), segMotion,
-            el('div', { class: 'm-pop-foot' }, [classic, el('span', { class: 'm-ver', text: 'v' + CONFIG.version })])
-        ]);
-        panel.setAttribute('dir', RTL ? 'rtl' : 'ltr');
+        if (can.theme !== false) section(t('theme'), seg('theme', [{ v: 'light', label: t('light'), icon: 'sun' }, { v: 'dark', label: t('dark'), icon: 'moon' }, { v: 'system', label: t('system'), icon: 'monitor' }], function () { return pref('theme'); }, function (v, e) { setTheme(v, e); }));
+        var sw = null;
+        if (can.accent !== false) {
+            sw = el('div', { class: 'm-swatches', role: 'radiogroup', 'aria-label': t('accent') });
+            var auto = el('button', { type: 'button', class: 'm-swatch m-swatch-auto', title: t('appDefault'), 'aria-label': t('appDefault'), html: icon('sparkle') });
+            auto.addEventListener('click', function () { store.del('accent'); applyTheme(); refresh(); });
+            sw.appendChild(auto);
+            Object.keys(ACCENTS).forEach(function (k) {
+                var a = ACCENTS[k];
+                var b = el('button', { type: 'button', class: 'm-swatch', title: accentName(k), 'aria-label': accentName(k), style: '--sw-h:' + a.h + ';--sw-c:' + a.c });
+                b._k = k; b.addEventListener('click', function () { setAccent(k); refresh(); });
+                sw.appendChild(b);
+            });
+            section(t('accent'), sw);
+        }
+        if (can.density !== false) section(t('density'), seg('density', [{ v: 'comfortable', label: t('comfortable'), icon: 'rows' }, { v: 'compact', label: t('compact'), icon: 'list' }], function () { return pref('density'); }, function (v) { setPref('density', v); }));
+        if (can.layout !== false) section(t('layout'), seg('layout', [{ v: 'inset', label: t('floating'), icon: 'panel' }, { v: 'flat', label: t('flat'), icon: 'sidebar' }], function () { return pref('layout'); }, function (v) { setPref('layout', v); }));
+        if (can.font !== false) section(t('font'), seg('font', [{ v: 'vazirmatn', label: 'Vazirmatn' }, { v: 'inter', label: 'Inter' }, { v: 'system', label: t('systemFont') }], function () { return pref('font'); }, function (v) { setPref('font', v); }));
+        if (can.motion !== false) section(t('motion'), seg('motion', [{ v: 'full', label: t('full'), icon: 'motion' }, { v: 'reduced', label: t('reduced'), icon: 'power' }], function () { return pref('motion'); }, function (v) { setPref('motion', v); }));
+        if (can.forceDark !== false) section(t('embedded'), seg('forceDark', [{ v: 'off', label: t('off'), icon: 'sun' }, { v: 'on', label: t('on'), icon: 'contrast' }], function () { return pref('forceDark') === 'on' ? 'on' : 'off'; }, function (v) { setPref('forceDark', v); }), t('embeddedHint'));
+        var langSel = null, langStatus = null;
+        if (can.language !== false) {
+            langSel = el('select', { class: 'm-select', 'aria-label': t('language') });
+            langStatus = el('div', { class: 'm-field-hint', text: t('languageHint') });
+            parts.push(el('div', { class: 'm-field-label', html: icon('globe') + '<span></span>' }));
+            parts[parts.length - 1].querySelector('span').textContent = t('language');
+            parts.push(langSel); parts.push(langStatus);
+            langSel.addEventListener('change', function () { var v = +langSel.value; if (v && v !== uiLangId()) setCrmLanguage(v, langStatus); });
+        }
+        var foot = el('div', { class: 'm-pop-foot' });
+        if (can.classic !== false) {
+            var classic = el('button', { type: 'button', class: 'm-link-btn', html: icon('power') + '<span></span>' });
+            classic.querySelector('span').textContent = t('classic');
+            classic.addEventListener('click', setClassic);
+            foot.appendChild(classic);
+        }
+        foot.appendChild(el('span', { class: 'm-ver', text: 'v' + VERSION }));
+        parts.push(foot);
+        var panel = el('div', { class: 'm-pop m-appearance', role: 'dialog', 'aria-label': t('appearance') }, parts);
+        panel.setAttribute('dir', uiDir());
         D.body.appendChild(panel);
+        function refresh() {
+            segs.forEach(function (s) { s._refresh(); });
+            if (sw) { var cur = store.get('accent'); Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String(b._k ? b._k === cur : !cur)); }); }
+            if (langSel && !langSel.options.length) loadLanguages().then(function (ls) {
+                langSel.innerHTML = '';
+                var cur = uiLangId();
+                (ls.length ? ls : [cur]).forEach(function (l) { var o = el('option', { value: String(l), text: langName(l) }); if (l === cur) o.selected = true; langSel.appendChild(o); });
+                langSel.disabled = ls.length < 2;
+            });
+        }
         refresh();
         return { panel: panel, refresh: refresh };
     }
@@ -825,11 +874,11 @@
         closePalette();
         if (!app) app = buildAppearance();
         app.refresh();
-        var r = (anchor || D.getElementById('m-appearance-btn') || D.body).getBoundingClientRect();
-        var w = 320;
-        var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8);
+        var a = anchor || D.getElementById('m-appearance-btn');
+        var r = a && a.getBoundingClientRect && a.offsetWidth ? a.getBoundingClientRect() : { left: innerWidth - 360, width: 0, bottom: 48 };
+        var w = 340;
         app.panel.style.top = Math.round(r.bottom + 8) + 'px';
-        app.panel.style.left = Math.round(left) + 'px';
+        app.panel.style.left = Math.round(Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8)) + 'px';
         app.panel.classList.add('is-open');
     }
     function closeAppearance() { if (app) app.panel.classList.remove('is-open'); }
@@ -840,57 +889,114 @@
     /* =============================================================================================
      * 14. Public setters
      * ============================================================================================= */
-    function setTheme(m) { store.set('theme', m); applyTheme(); if (app) app.refresh(); }
-    function setDensity(d) { store.set('density', d); applyTheme(); }
-    function setAccent(k) { if (ACCENTS[k]) store.set('accent', k); else store.del('accent'); applyTheme(); }
-    function setClassic() { if (!PREVIEW) store.set('off', '1'); location.reload(); }   // preview: a reload is enough
+    function setTheme(m, evt) {
+        var origin = evt && evt.clientX != null ? { x: evt.clientX, y: evt.clientY } : null;
+        store.set('theme', m);
+        themed(applyTheme, origin);
+        if (app) app.refresh();
+    }
+    function setPref(k, v) { store.set(k, v); applyTheme(); if (k === 'layout' || k === 'density' || k === 'font') { nudgeLayout(); setTimeout(layoutTools, 80); } if (app) app.refresh(); }
+    function setAccent(k) { if (ACCENTS[k]) store.set('accent', k); else store.del('accent'); themed(applyTheme); }
+    function setClassic() { if (!PREVIEW) store.set('off', '1'); location.reload(); }
     function tokens() {
         var cs = getComputedStyle(HTML), out = {};
-        ['canvas', 'surface', 'surface-2', 'surface-3', 'divider', 'border', 'text', 'text-2', 'text-3', 'accent', 'accent-soft', 'accent-strong', 'link', 'danger', 'success', 'warning', 'radius', 'radius-lg', 'shadow-sm', 'shadow-md', 'font'].forEach(function (k) { out[k] = cs.getPropertyValue('--m-' + k).trim(); });
+        ['chrome', 'panel', 'canvas', 'surface', 'surface-2', 'surface-3', 'divider', 'border', 'text', 'text-2', 'text-3', 'accent', 'accent-soft', 'accent-strong', 'link', 'danger', 'success', 'warning', 'radius', 'radius-lg', 'shadow-sm', 'shadow-md', 'font'].forEach(function (k) { out[k] = cs.getPropertyValue('--m-' + k).trim(); });
         out.theme = ctx.theme;
         return out;
     }
-    // Lets a same-origin HTML web resource look like the app with one line:
+    // One line makes a same-origin HTML web resource match the app:
     //   if (parent.ModernUI && parent.ModernUI.adoptInto) parent.ModernUI.adoptInto(document);
     function adoptInto(doc) {
         try {
             var tk = tokens(), css = ':root{color-scheme:' + (ctx.theme === 'dark' ? 'dark' : 'light') + ';';
             for (var k in tk) if (k !== 'theme') css += '--m-' + k + ':' + tk[k] + ';';
-            css += '}@font-face{font-family:Inter;src:url(' + fontUrl('inter-latin.woff2') + ') format("woff2");font-weight:300 700;unicode-range:U+0000-00FF,U+2000-206F}' +
-                '@font-face{font-family:Vazirmatn;src:url(' + fontUrl('vazirmatn-arabic.woff2') + ') format("woff2");font-weight:300 700;unicode-range:U+0600-06FF,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}' +
-                'html,body{background:var(--m-canvas);color:var(--m-text);font-family:var(--m-font)}a{color:var(--m-link)}';
+            css += '}html,body{background:var(--m-canvas);color:var(--m-text);font-family:var(--m-font)}a{color:var(--m-link)}';
             var s = doc.getElementById('m-adopted') || doc.createElement('style');
             s.id = 'm-adopted'; s.textContent = css; (doc.head || doc.documentElement).appendChild(s);
             doc.documentElement.setAttribute('data-m-theme', ctx.theme);
-            on('theme', function () { adoptInto(doc); });
+            doc.documentElement.setAttribute('data-m-adopted', '');
+            if (!doc.__mAdopted) { doc.__mAdopted = true; on('theme', function () { adoptInto(doc); }); }
         } catch (e) { warn(e); }
     }
 
     /* =============================================================================================
-     * 15. Shell decorations (top bar tools) - live outside React's tree, so re-renders never drop them
+     * 15. Frames: Microsoft pages get the full theme; other embedded pages get "force dark" if asked
+     * ============================================================================================= */
+    var FORCE_DARK_CSS = 'html{filter:invert(.92) hue-rotate(180deg)!important;background:#fff!important}' +
+        'img,video,picture,canvas,iframe,object,embed,[style*="background-image"],svg image{filter:invert(1) hue-rotate(180deg)!important}';
+    function themeFrame(f) {
+        var d; try { d = f.contentDocument; } catch (e) { return; }
+        if (!d || !d.documentElement || !d.head || !d.body) return;
+        var h = d.documentElement;
+        ['data-m-theme', 'data-m-density', 'data-m-font', 'data-m-motion', 'data-m-lang', 'data-m-chrome'].forEach(function (a) { h.setAttribute(a, HTML.getAttribute(a) || ''); });
+        h.classList.add('m-on', 'm-ready', 'm-frame');
+        ['--m-h', '--m-c', '--m-rs'].forEach(function (v) { h.style.setProperty(v, HTML.style.getPropertyValue(v)); });
+        if (!d.getElementById('m-frame-css')) {
+            var s;
+            if (PREVIEW && PREVIEW.css) { s = d.createElement('style'); s.textContent = PREVIEW.css; }
+            else { s = d.createElement('link'); s.rel = 'stylesheet'; s.href = HOST.cssUrl || (BASE + 'modern.css?v=' + encodeURIComponent(VERSION)); }
+            s.id = 'm-frame-css'; s.setAttribute('data-m-skip', ''); d.head.appendChild(s);
+        }
+        Array.prototype.forEach.call(d.styleSheets, processSheet);
+        if (f.contentWindow && !f.contentWindow.CSSStyleSheet.prototype.__mPatched) { patchInsertRule(f.contentWindow); watchStyles(d); }
+    }
+    function forceDarkFrame(f, onOff) {
+        var d = null; try { d = f.contentDocument; } catch (e) { d = null; }
+        if (d && d.documentElement) {
+            if (d.documentElement.hasAttribute('data-m-adopted') || d.getElementById('m-frame-css')) return;   // already themed
+            var s = d.getElementById('m-forcedark');
+            if (onOff) { if (!s && d.head) { s = d.createElement('style'); s.id = 'm-forcedark'; s.textContent = FORCE_DARK_CSS; d.head.appendChild(s); } }
+            else if (s) s.parentNode.removeChild(s);
+            f.removeAttribute('data-m-fd');
+        } else {
+            if (onOff) f.setAttribute('data-m-fd', ''); else f.removeAttribute('data-m-fd');   // cross-origin: filter the frame itself
+        }
+    }
+    var themedSel = null;
+    function syncFrames(force) {
+        if (!ready) return;
+        var sels = (CONFIG.themeFrames || []).join(',');
+        if (sels) D.querySelectorAll(sels).forEach(function (f) {
+            if (f.tagName !== 'IFRAME') return;
+            if (!f.__mHooked) { f.__mHooked = true; f.addEventListener('load', function () { themeFrame(f); }); }
+            themeFrame(f);
+            if (force) try { Array.prototype.forEach.call(f.contentDocument.styleSheets, processSheet); } catch (e) { }
+        });
+        var fd = ctx.theme === 'dark' && pref('forceDark') === 'on';
+        D.querySelectorAll('#mainContent iframe, [role="dialog"] iframe, [data-id*="__flyoutRootNode"] iframe').forEach(function (f) {
+            if (sels && f.matches(sels)) return;
+            if (!f.__mFdHooked) { f.__mFdHooked = true; f.addEventListener('load', function () { forceDarkFrame(f, ctx.theme === 'dark' && pref('forceDark') === 'on'); }); }
+            forceDarkFrame(f, fd);
+        });
+    }
+
+    /* =============================================================================================
+     * 16. Shell decorations - outside React's tree, so re-renders never drop them
      * ============================================================================================= */
     var ready = false;
     function mountTools() {
         if (D.getElementById('m-tools')) return;
         var tools = el('div', { id: 'm-tools', class: 'm-tools' });
-        tools.setAttribute('dir', RTL ? 'rtl' : 'ltr');
+        tools.setAttribute('dir', uiDir());
         if (CONFIG.features.topBarSearch && CONFIG.features.commandPalette) {
             var isMac = /Mac/i.test(navigator.platform || '');
-            var pill = el('button', { type: 'button', class: 'm-search-pill', 'aria-label': t('search'), html: icon('search') + '<span class="m-sp-text">' + t('search') + '</span><kbd class="m-kbd">' + (isMac ? '⌘' : 'Ctrl') + ' K</kbd>' });
+            var pill = el('button', { type: 'button', class: 'm-search-pill', 'aria-label': t('search'), html: icon('search') + '<span class="m-sp-text"></span><kbd class="m-kbd">' + (isMac ? '⌘' : 'Ctrl') + ' K</kbd>' });
+            pill.querySelector('.m-sp-text').textContent = t('search');
             pill.addEventListener('click', openPalette);
             tools.appendChild(pill);
         }
-        var tbtn = el('button', { type: 'button', class: 'm-icon-btn m-theme-btn', title: t('theme'), 'aria-label': t('theme'), html: icon('sun', 'm-when-dark') + icon('moon', 'm-when-light') });
-        tbtn.addEventListener('click', function () { setTheme(ctx.theme === 'dark' ? 'light' : 'dark'); });
-        tools.appendChild(tbtn);
+        if (CONFIG.features.themeToggle && (CONFIG.userCanChange || {}).theme !== false) {
+            var tbtn = el('button', { type: 'button', class: 'm-icon-btn m-theme-btn', title: t('theme'), 'aria-label': t('theme'), html: icon('sun', 'm-when-dark') + icon('moon', 'm-when-light') });
+            tbtn.addEventListener('click', function (e) { setTheme(ctx.theme === 'dark' ? 'light' : 'dark', e); });
+            tools.appendChild(tbtn);
+        }
         if (CONFIG.features.appearancePanel) {
             var abtn = el('button', { type: 'button', id: 'm-appearance-btn', class: 'm-icon-btn', title: t('appearance'), 'aria-label': t('appearance'), html: icon('sliders') });
-            abtn.addEventListener('click', function (e) { if (app && app.panel.classList.contains('is-open')) closeAppearance(); else openAppearance(abtn); });
+            abtn.addEventListener('click', function () { if (app && app.panel.classList.contains('is-open')) closeAppearance(); else openAppearance(abtn); });
             tools.appendChild(abtn);
         }
         D.body.appendChild(tools);
     }
-
     // Centre the tools in the real gap between the brand group and the top-bar icons; shrink as needed.
     function layoutTools() {
         var tools = D.getElementById('m-tools'), tb = D.querySelector('[data-id="topBar"]');
@@ -901,61 +1007,27 @@
         var rtl = getComputedStyle(tb).direction === 'rtl';
         var start = rtl ? (ir && ir.width ? ir.right : 0) : (br ? br.right : 0);
         var end = rtl ? (br ? br.left : innerWidth) : (ir && ir.width ? ir.left : innerWidth);
-        var gap = end - start - 32, btns = (tools.querySelectorAll('.m-icon-btn').length) * 40;
+        var gap = end - start - 32, btns = tools.querySelectorAll('.m-icon-btn').length * 40;
         var size = gap >= 360 + btns ? 'l' : gap >= 220 + btns ? 's' : gap >= 40 + btns ? 'xs' : 'none';
         tools.setAttribute('data-size', size);
         tools.style.setProperty('--m-pill-w', (size === 'l' ? Math.min(440, gap - btns - 40) : size === 's' ? Math.min(300, gap - btns - 16) : 34) + 'px');
         tools.style.left = Math.round((start + end) / 2) + 'px';
     }
-
-    // Same-origin Microsoft pages in iframes (e.g. the apps page) get our stylesheet, attributes and remapper.
-    var frameCss = null;
-    function syncFrame(f) {
-        var d; try { d = f.contentDocument; } catch (e) { return; }
-        if (!d || !d.documentElement || !d.head || !d.body) return;
-        var h = d.documentElement;
-        ['data-m-theme', 'data-m-density', 'data-m-font', 'data-m-motion', 'data-m-lang', 'data-m-chrome'].forEach(function (a) { h.setAttribute(a, HTML.getAttribute(a) || ''); });
-        h.classList.add('m-on', 'm-ready', 'm-frame');
-        h.style.setProperty('--m-h', HTML.style.getPropertyValue('--m-h'));
-        h.style.setProperty('--m-c', HTML.style.getPropertyValue('--m-c'));
-        if (!d.getElementById('m-frame-css')) {
-            var s;
-            if (PREVIEW && PREVIEW.css) { s = d.createElement('style'); s.textContent = PREVIEW.css; }
-            else { s = d.createElement('link'); s.rel = 'stylesheet'; s.href = BASE + 'modern.css?v=' + encodeURIComponent(CONFIG.version); }
-            s.id = 'm-frame-css'; s.setAttribute('data-m-skip', ''); d.head.appendChild(s);
-        }
-        Array.prototype.forEach.call(d.styleSheets, processSheet);
-        var win = f.contentWindow;
-        if (win && win.CSSStyleSheet && !win.CSSStyleSheet.prototype.__mPatched) {
-            var orig = win.CSSStyleSheet.prototype.insertRule;
-            win.CSSStyleSheet.prototype.insertRule = function () { var i = orig.apply(this, arguments); try { if (!skipSheet(this)) processRules([this.cssRules[i]]); } catch (e) { } return i; };
-            win.CSSStyleSheet.prototype.__mPatched = true;
-            new MutationObserver(function () { Array.prototype.forEach.call(d.styleSheets, processSheet); }).observe(d.head, { childList: true, subtree: true, characterData: true });
-        }
-    }
-    function syncFrames() {
-        if (!ready) return;
-        (CONFIG.themeFrames || []).forEach(function (sel) {
-            D.querySelectorAll(sel).forEach(function (f) {
-                if (f.tagName !== 'IFRAME') return;
-                if (!f.__mHooked) { f.__mHooked = true; f.addEventListener('load', function () { syncFrame(f); }); }
-                syncFrame(f);
-            });
-        });
-    }
-
     function onShellReady() {
         if (ready) return;
         ready = true;
         HTML.classList.add('m-ready');
+        HTML.setAttribute('data-m-lang', lang());
         readAppProps();
         mountTools();
         layoutTools();
-        W.addEventListener('resize', layoutTools);
-        if (W.ResizeObserver) { var ro = new ResizeObserver(layoutTools); var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) ro.observe(tbEl); }
+        W.addEventListener('resize', function () { layoutTools(); });
+        if (W.ResizeObserver) { var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) new ResizeObserver(function () { layoutTools(); }).observe(tbEl); }
         setInterval(function () { layoutTools(); syncFrames(); }, 1200);
         checkLocation();
-        runExtensions({});
+        runExtensions();
+        loadOrgTheme();
+        nudgeLayout();
         emit('ready', ctx);
         if (CONFIG.brand.pageTitleSuffix) {
             var titleEl = D.querySelector('title');
@@ -971,7 +1043,7 @@
     })();
 
     /* =============================================================================================
-     * 16. Keyboard
+     * 17. Keyboard
      * ============================================================================================= */
     D.addEventListener('keydown', function (e) {
         var k = (e.key || '').toLowerCase();
@@ -981,7 +1053,7 @@
             if (pal && pal.scrim.classList.contains('is-open')) closePalette(); else openPalette();
             return;
         }
-        if (k === 'escape') { closeAppearance(); }
+        if (k === 'escape') closeAppearance();
         if (CONFIG.features.slashToSearch && k === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e)) {
             var qf = D.querySelector('input[data-id^="quickFind_text"]');
             if (qf) { e.preventDefault(); qf.focus(); qf.select(); }
@@ -989,22 +1061,19 @@
     }, true);
 
     /* =============================================================================================
-     * 17. Public API
+     * 18. Public API
      * ============================================================================================= */
     W.ModernUI = {
-        version: CONFIG.version, active: true, preview: !!PREVIEW, config: CONFIG, accents: ACCENTS,
+        version: VERSION, active: true, host: W.ModernUI.host, preview: !!PREVIEW, config: CONFIG, accents: ACCENTS,
         context: function () { return JSON.parse(JSON.stringify(ctx)); },
-        on: on, off: off,
-        register: register,
-        addCommand: function (cmd) { (W.ModernUI._commands = W.ModernUI._commands || []).push(cmd); },
-        _commands: [],
-        setTheme: setTheme, setAccent: setAccent, setDensity: setDensity,
+        on: on, off: off, register: register,
+        addCommand: function (cmd) { W.ModernUI._commands.push(cmd); }, _commands: [],
+        setTheme: setTheme, setAccent: setAccent, setDensity: function (d) { setPref('density', d); }, setPref: setPref,
         openPalette: openPalette, openAppearance: openAppearance,
         tokens: tokens, adoptInto: adoptInto,
-        disable: setClassic, enable: function () { store.del('off'); store.del('off', true); location.reload(); },
-        rescan: function () { scanAll(true); syncFrames(); }
+        disable: setClassic, enable: function () { store.del('off'); store.del('off', true); store.set('optin', '1'); location.reload(); },
+        rescan: rescanAll, relayout: function () { layoutTools(); nudgeLayout(); }
     };
-
     applyTheme();
     (CONFIG.extensions || []).forEach(register);
 })();

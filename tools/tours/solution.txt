@@ -1,0 +1,42 @@
+# Solution install (run with --solution after node tools/build-solution.js). Read-only.
+# Record ids below are examples from a test org: replace them with records of yours.
+eval:evals/solution.js
+shot:s01-dashboard
+check:s01-dashboard
+goto:pagetype=entityrecord&etn=contact&id=0d064fc5-7006-e811-813e-0050569d3a64
+waitfor:[data-id="header_title"]
+nosave
+eval:evals/solution.js
+shot:s02-form
+check:s02-form
+goto:pagetype=entitylist&etn=contact
+shot:s03-grid
+check:s03-grid
+click:.m-theme-btn
+wait:1200
+shot:s04-dark-grid
+click:#m-appearance-btn
+wait:1500
+shot:s05-designer
+key:Escape
+js:ModernUI.setPref('forceDark','on')
+goto:pagetype=entityrecord&etn=incident&id=c1a661e2-95da-f111-9322-005056941d9c
+waitfor:[data-id="header_title"]
+nosave
+wait:2500
+shot:s06-forcedark-case
+js:ModernUI.setPref('forceDark','off')
+# classic look: the loader must leave the page alone and show its button
+js:localStorage.setItem('modernui.off','1')
+goto:pagetype=entitylist&etn=contact
+eval:evals/solution.js
+shot:s07-classic
+# the button's action switches it back on (reloads the page)
+js:document.getElementById('ClientApiFrame_crm_header_global').contentWindow.mui_ModernUI_open()
+wait:14000
+eval:evals/solution.js
+shot:s08-back-on
+size:430x900
+wait:2500
+shot:s09-phone
+check:s09-phone

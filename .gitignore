@@ -1,3 +1,4 @@
 tools/preview-out/
 tools/uitest-out/
 node_modules/
+dist/webresources/

@@ -3,7 +3,7 @@
  * (lists, dashboards, web resource pages) and the first record of the first M lists, each one
  * screenshotted and checked. Read-only: every opened record gets a save blocker (autosave too).
  *
- *   node uitest-apps.js --mode modern|stock [--theme light|dark] [--rtl] --out <dir>
+ *   node uitest-apps.js --mode modern|solution|stock [--theme light|dark] [--rtl] --out <dir>
  *                       [--apps all|<id>,<id>] [--entries 6] [--records 3] [--width 1600 --height 1000]
  * Writes <out>/results.json (+ PNGs). tools/uitest-report.js turns several runs into report.html.
  * Env: DVXRM_URL, DVXRM_USER, DVXRM_PASS (Test-ModernUi.ps1 sets them).
@@ -47,7 +47,7 @@ async function settle(page, ms) {
 (async () => {
     const base = process.env.DVXRM_URL;
     const first = (arg('apps', 'all') !== 'all') ? arg('apps').split(',')[0] : '';
-    const s = await lib.open({ base, app: first, off: mode === 'stock', theme, rtl, width: +arg('width', 1600), height: +arg('height', 1000), headed: flag('headed') });
+    const s = await lib.open({ base, app: first, off: mode === 'stock', solution: mode === 'solution', theme, rtl, width: +arg('width', 1600), height: +arg('height', 1000), headed: flag('headed') });
     const { page, log } = s;
     const results = { mode, theme, rtl, started: new Date().toISOString(), pages: [] };
     const save = () => fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
@@ -66,7 +66,7 @@ async function settle(page, ms) {
         const file = String(ai).padStart(2, '0') + '-' + slug(app.unique || app.name) + '-' + key + '.png';
         await page.screenshot({ path: path.join(out, file) }).catch(() => { });
         const check = await page.evaluate(lib.layoutCheck).catch((e) => ({ error: String(e) }));
-        const leaks = theme === 'dark' && mode === 'modern' ? await page.evaluate(lib.darkLeaks).catch(() => []) : [];
+        const leaks = theme === 'dark' && mode !== 'stock' ? await page.evaluate(lib.darkLeaks).catch(() => []) : [];
         const entry = { app: app.name, appId: app.id, key: String(ai).padStart(2, '0') + '-' + slug(app.unique || app.name) + '-' + key, kind, file, info: pi, check, leaks, pageErrors: log.pageErrors.slice(errBefore), modernErrors: log.modernErrors.slice(modBefore) };
         results.pages.push(entry);
         save();

@@ -4,17 +4,18 @@
 .EXAMPLE
   .\Test-ModernUi.ps1                       # stock + modern light + modern dark, all apps, then report.html
 .EXAMPLE
-  .\Test-ModernUi.ps1 -Runs modern-dark -Apps 50e684e0-6b18-a733-aa59-18650736bfe1 -Entries 3
+  .\Test-ModernUi.ps1 -Runs modern-dark,solution-light -Apps <app id> -Entries 3
 #>
 param(
-    [string]$OrgUrl = 'https://crm-stage.orchidpharmed.com/Development',
-    [string[]]$Runs = @('stock-light', 'modern-light', 'modern-dark'),   # also: modern-light-rtl, modern-dark-rtl
+    [string]$OrgUrl = $env:MODERNUI_ORG_URL,              # https://<server>/<org>; or set MODERNUI_ORG_URL once
+    [string[]]$Runs = @('stock-light', 'modern-light', 'modern-dark'),   # also: solution-light, solution-dark, modern-light-rtl, modern-dark-rtl
     [string]$Apps = 'all',
     [int]$Entries = 6, [int]$Records = 3, [int]$Width = 1600, [int]$Height = 1000,
     [string]$Out = (Join-Path $PSScriptRoot 'uitest-out'),
     [string]$CredentialFile = "$HOME\.dataverse\ifd.cred",
     [string]$PlaywrightPath = (Join-Path $PSScriptRoot '..\..\Dynamics365OnPremiseAI\uitest\node_modules\playwright')
 )
+if (-not $OrgUrl) { throw 'Pass -OrgUrl https://<server>/<org> (or set MODERNUI_ORG_URL).' }
 $cred = Import-Clixml $CredentialFile
 $env:DVXRM_URL = $OrgUrl
 $env:DVXRM_USER = $cred.UserName

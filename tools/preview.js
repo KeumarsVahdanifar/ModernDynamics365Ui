@@ -11,6 +11,8 @@
  *        [--steps @tour.txt] one step per line, # comments
  *        [--off]            original UI (no injection) for before/after shots
  *        [--theme dark]     preselect a theme (light|dark|system)
+ *        [--solution]       solution install instead of the main.htm line: serves dist/webresources and runs
+ *                           loader.js in the top bar's ribbon frame like the button's enable rule does
  *        [--rtl]            emulate a Persian (1065) user: the client renders right-to-left
  *        [--width 1600 --height 1000] [--headed] [--keep-open] [--prefix name-]
  *
@@ -35,6 +37,8 @@ const app = arg('app', '');
 const out = path.resolve(arg('out', path.join(__dirname, 'preview-out')));
 const modernDir = path.resolve(arg('modern', path.join(__dirname, '..', 'uclient', 'modern')));
 const off = flag('off');
+const solution = flag('solution');
+const wrDir = path.resolve(arg('wr', path.join(__dirname, '..', 'dist', 'webresources', 'mui_', 'modernui')));
 const theme = arg('theme', '');
 const rtl = flag('rtl');
 const prefix = arg('prefix', '');
@@ -88,6 +92,7 @@ function layoutCheck() {
         httpCredentials: { username: process.env.DVXRM_USER, password: process.env.DVXRM_PASS },
         viewport: { width: +arg('width', 1600), height: +arg('height', 1000) },
         ignoreHTTPSErrors: true,
+        serviceWorkers: rtl ? 'block' : 'allow',
         colorScheme: theme === 'dark' ? 'dark' : 'light'
     });
     const log = { errors: [], failed: [], shots: [], evals: {}, checks: {} };
@@ -116,7 +121,7 @@ function layoutCheck() {
             if (rtl) body = body.replace('"isRTL":false', '"isRTL":true');
             const anchor = '<!-- css -->';
             const pre = theme ? '<script>try{localStorage.setItem("modernui.theme","' + theme + '")}catch(e){}</script>\n\t' : '';
-            const line = off ? '' : injectLine + '\n\t';
+            const line = (off || solution) ? '' : injectLine + '\n\t';
             body = body.includes(anchor) ? body.replace(anchor, pre + line + anchor) : body.replace('</head>', pre + line + '</head>');
         }
         const headers = Object.assign({}, res.headers());
@@ -124,6 +129,13 @@ function layoutCheck() {
         await route.fulfill({ status: res.status(), headers, body });
     });
     // Persian user emulation: the client takes direction from UserSettings.LanguageId.
+    // The client only mirrors for [1037,1025] (Hebrew, Arabic); add Persian in the test browser only.
+    if (rtl) await ctx.route(/\/uclient\/scripts\/(es5\/)?app\.js/i, async (route) => {
+        let res; try { res = await route.fetch(); } catch (e) { return route.continue().catch(() => { }); }
+        const body = (await res.text()).replace('_rtlLangList=[1037,1025]', '_rtlLangList=[1037,1025,1065]');
+        const headers = Object.assign({}, res.headers()); delete headers['content-encoding']; delete headers['content-length'];
+        await route.fulfill({ status: res.status(), headers, body });
+    });
     if (rtl) await ctx.route(/GetClientMetadata.*UserContext/i, async (route) => {
         let res;
         try { res = await route.fetch(); } catch (e) { return route.continue().catch(() => { }); }
@@ -149,7 +161,8 @@ function layoutCheck() {
         if (!f.startsWith(modernDir) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not found' });
         await route.fulfill({ status: 200, headers: { 'content-type': mime[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' }, body: fs.readFileSync(f) });
     });
-    ctx.on('requestfailed', (r) => { if (/uclient\/modern/i.test(r.url())) log.failed.push(r.url()); });
+    if (solution) await require('./lib').solutionInstall(ctx, wrDir);
+    ctx.on('requestfailed', (r) => { if (/uclient\/modern|mui_\/modernui/i.test(r.url())) log.failed.push(r.url()); });
 
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 });
     await page.waitForTimeout(+arg('settle', 12000));

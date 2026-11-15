@@ -1,1 +1,1 @@
-<script type="text/javascript" src="/uclient/modern/modern.js" crossorigin></script><!-- Orchid Modern UI: delete this line to restore the stock look -->
+<script type="text/javascript" src="/uclient/modern/modern.config.js"></script><script type="text/javascript" src="/uclient/modern/modern.js" crossorigin></script><!-- Modern UI for Dynamics 365: delete this line to restore the stock look -->

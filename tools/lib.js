@@ -21,7 +21,8 @@ async function signIn(page) {
 }
 
 /**
- * opts: { base, app, off, theme, rtl, width, height, headed, modernDir }
+ * opts: { base, app, off, solution, theme, rtl, width, height, headed, modernDir, wrDir }
+ *   solution: install like the solution does (no main.htm line; web resources + ribbon enable rule)
  * Returns { browser, ctx, page, log }. Routes are installed after sign-in (ADFS must run untouched).
  */
 async function open(opts) {
@@ -33,6 +34,7 @@ async function open(opts) {
         httpCredentials: { username: process.env.DVXRM_USER, password: process.env.DVXRM_PASS },
         viewport: { width: opts.width || 1600, height: opts.height || 1000 },
         ignoreHTTPSErrors: true,
+        serviceWorkers: opts.rtl ? 'block' : 'allow',
         colorScheme: opts.theme === 'dark' ? 'dark' : 'light'
     });
     const log = { pageErrors: [], modernErrors: [], failed: [] };
@@ -42,7 +44,7 @@ async function open(opts) {
         if (/modern\.js|ModernUI|__MODERN/.test(s)) log.modernErrors.push(s.slice(0, 400));
     });
     ctx.on('console', (m) => { if (m.type() === 'warning' && /\[ModernUI\]/.test(m.text())) log.modernErrors.push(m.text().slice(0, 300)); });
-    ctx.on('requestfailed', (r) => { if (/uclient\/modern/i.test(r.url())) log.failed.push(r.url()); });
+    ctx.on('requestfailed', (r) => { if (/uclient\/modern|mui_\/modernui/i.test(r.url())) log.failed.push(r.url()); });
 
     const page = await ctx.newPage();
     // leave a dirty form when navigating (beforeunload); never confirm anything else
@@ -64,11 +66,18 @@ async function open(opts) {
             if (opts.rtl) body = body.replace('"isRTL":false', '"isRTL":true');
             const anchor = '<!-- css -->';
             const pre = opts.theme ? '<script>try{localStorage.setItem("modernui.theme","' + opts.theme + '")}catch(e){}</script>\n\t' : '';
-            const line = opts.off ? '' : injectLine + '\n\t';
+            const line = (opts.off || opts.solution) ? '' : injectLine + '\n\t';
             body = body.includes(anchor) ? body.replace(anchor, pre + line + anchor) : body.replace('</head>', pre + line + '</head>');
         }
         const headers = Object.assign({}, res.headers());
         delete headers['content-encoding']; delete headers['content-length'];
+        await route.fulfill({ status: res.status(), headers, body });
+    });
+    // The client only mirrors for [1037,1025] (Hebrew, Arabic); add Persian in the test browser only.
+    if (opts.rtl) await ctx.route(/\/uclient\/scripts\/(es5\/)?app\.js/i, async (route) => {
+        let res; try { res = await route.fetch(); } catch (e) { return route.continue().catch(() => { }); }
+        const body = (await res.text()).replace('_rtlLangList=[1037,1025]', '_rtlLangList=[1037,1025,1065]');
+        const headers = Object.assign({}, res.headers()); delete headers['content-encoding']; delete headers['content-length'];
         await route.fulfill({ status: res.status(), headers, body });
     });
     if (opts.rtl) await ctx.route(/GetClientMetadata.*UserContext/i, async (route) => {
@@ -95,7 +104,39 @@ async function open(opts) {
         if (!f.startsWith(modernDir) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not found' });
         await route.fulfill({ status: 200, headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' }, body: fs.readFileSync(f) });
     });
+    if (opts.solution) await solutionInstall(ctx, opts.wrDir);
     return { browser, ctx, page, log, base };
+}
+
+const WR_DIR = path.resolve(__dirname, '..', 'dist', 'webresources', 'mui_', 'modernui');
+/**
+ * Behaves like the installed solution: serves the built web resources (node tools/build-solution.js) at
+ * <org>/{token}/webresources/mui_/modernui/*, and - because the org does not have the button - does what
+ * the button's enable rule does: loads loader.js into the top bar's ribbon frame and calls mui_ModernUI_boot.
+ */
+async function solutionInstall(ctx, wrDir) {
+    wrDir = wrDir || WR_DIR;
+    if (!fs.existsSync(path.join(wrDir, 'loader.js'))) throw new Error('run node tools/build-solution.js first (' + wrDir + ')');
+    await ctx.route(/\/webresources\/mui_\/modernui\//i, async (route) => {
+        const rel = decodeURIComponent(new URL(route.request().url()).pathname.replace(/^.*\/webresources\/mui_\/modernui\//i, ''));
+        const f = path.join(wrDir, rel);
+        if (!f.startsWith(wrDir) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'not found' });
+        await route.fulfill({ status: 200, headers: { 'content-type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache' }, body: fs.readFileSync(f) });
+    });
+    await ctx.addInitScript(() => {
+        if (window !== window.top || !/\/main\.aspx/i.test(location.pathname)) return;
+        const wr = location.pathname.replace(/\/main\.aspx.*$/i, '') + '/%7b000000000000000000%7d/webresources/mui_/modernui/';
+        const iv = setInterval(() => {
+            const f = document.getElementById('ClientApiFrame_crm_header_global');
+            const d = f && f.contentDocument;
+            if (!d || !d.head || !f.contentWindow) return;
+            clearInterval(iv);
+            const s = d.createElement('script');
+            s.src = wr + 'loader.js';
+            s.onload = () => { window.__muiRuleResult = f.contentWindow.mui_ModernUI_boot(); };
+            d.head.appendChild(s);
+        }, 250);
+    });
 }
 
 /** Blocks every save (incl. autosave) on the form that is open now. */
@@ -177,4 +218,4 @@ function pageInfo() {
     };
 }
 
-module.exports = { open, blockSave, layoutCheck, darkLeaks, pageInfo, signIn };
+module.exports = { solutionInstall, open, blockSave, layoutCheck, darkLeaks, pageInfo, signIn };
