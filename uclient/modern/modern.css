@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.2.1)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.3.0)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -291,11 +291,11 @@
 /* ============================================================================ 6. Command bars */
 .m-on ul[data-id="CommandBar"] > li { background: transparent !important; }
 .m-on ul[data-id="CommandBar"] > li > button { border-radius: var(--m-radius-sm) !important; background: transparent !important; transition: background-color var(--m-dur) var(--m-ease), box-shadow var(--m-dur) var(--m-ease), color var(--m-dur) var(--m-ease); }
-.m-on :not([data-id="topBar"]) ul[data-id="CommandBar"] > li > button { height: 34px !important; margin-block: 4px !important; }
+.m-on ul[data-id="CommandBar"]:not([data-id="topBar"] *) > li > button { height: 34px !important; margin-block: 4px !important; }
 .m-on ul[data-id="CommandBar"] > li > button:hover { background: var(--m-hover) !important; }
 .m-on ul[data-id="CommandBar"] > li > button:active { background: var(--m-press) !important; }
 .m-on ul[data-id="CommandBar"] > li > button span { font-size: 13.5px !important; }
-.m-on :not([data-id="topBar"]) ul[data-id="CommandBar"] > li > button .symbolFont { color: var(--m-text-2) !important; }
+.m-on ul[data-id="CommandBar"]:not([data-id="topBar"] *) > li > button .symbolFont { color: var(--m-text-2) !important; }
 .m-on ul[data-id="CommandBar"] > li > button:is([data-id*="|HomePageGrid|"][data-id$=".NewRecord"], [data-id*="|Form|"][data-id$=".Save"]) { background: var(--m-accent) !important; box-shadow: 0 1px 2px rgb(var(--m-ink) / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.16); }
 .m-on ul[data-id="CommandBar"] > li > button:is([data-id*="|HomePageGrid|"][data-id$=".NewRecord"], [data-id*="|Form|"][data-id$=".Save"]) * { color: var(--m-on-accent) !important; }
 .m-on ul[data-id="CommandBar"] > li > button:is([data-id*="|HomePageGrid|"][data-id$=".NewRecord"], [data-id*="|Form|"][data-id$=".Save"]):hover { background: var(--m-accent-hover) !important; }
@@ -308,7 +308,7 @@
   -webkit-mask: var(--m-glyph-plus) center / 16px no-repeat; mask: var(--m-glyph-plus) center / 16px no-repeat;
 }
 .m-on ul[data-id="CommandBar"] > li > button[data-id*="|Form|"][data-id$=".Save"] span:has(> img)::after { -webkit-mask-image: var(--m-glyph-save); mask-image: var(--m-glyph-save); }
-.m-on [id^="navigateBackButton"] { border-radius: var(--m-radius-sm) !important; }
+.m-on [id^="navigateBackButton"] { border-radius: var(--m-radius-sm) !important; border-color: transparent !important; background: transparent !important; }
 .m-on [id^="navigateBackButton"]:hover { background: var(--m-hover) !important; }
 
 /* ============================================================================ 7. List pages */
@@ -416,7 +416,8 @@
 
 /* ============================================================================ 12. Dashboards */
 .m-on #DashboardView, .m-on #DashboardScrollView { background: var(--m-canvas) !important; }
-.m-on #DashboardGlobalFilterAnchor { background: var(--m-panel) !important; border-bottom-color: var(--m-divider) !important; }
+.m-on #DashboardGlobalFilterAnchor { background: transparent !important; border-bottom-color: var(--m-divider) !important; }
+.m-on div:has(> #DashboardGlobalFilterAnchor) { background: var(--m-panel) !important; }
 .m-on [data-id^="MscrmControls.Containers.DashboardControl-"][data-id$="stream"] { background: var(--m-surface) !important; border: 1px solid var(--m-divider) !important; border-radius: var(--m-radius-lg) !important; box-shadow: var(--m-shadow-xs) !important; overflow: hidden; }
 
 /* ============================================================================ 13. Flyouts + menus */
@@ -599,7 +600,7 @@
 .m-pal-brand .m-ic { width: 14px; height: 14px; color: var(--m-accent); }
 .m-sw, .m-swatch { --sw: oklch(0.58 var(--sw-c) var(--sw-h)); }
 .m-sw { width: 16px; height: 16px; border-radius: 50%; background: var(--sw); display: block; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08); }
-.m-pop { position: fixed; z-index: 2147483001; width: 330px; padding: 14px; display: none; max-height: calc(100vh - 70px); overflow-y: auto; background: var(--m-surface); color: var(--m-text); font-family: var(--m-font); border: 1px solid var(--m-border); border-radius: var(--m-radius-xl); box-shadow: var(--m-shadow-lg); }
+.m-pop { position: fixed; z-index: 2147483001; box-sizing: border-box; width: 360px; max-width: calc(100vw - 16px); padding: 14px; display: none; max-height: calc(100vh - 70px); overflow-y: auto; background: var(--m-surface); color: var(--m-text); font-family: var(--m-font); border: 1px solid var(--m-border); border-radius: var(--m-radius-xl); box-shadow: var(--m-shadow-lg); }
 .m-pop.is-open { display: block; animation: m-pop 180ms var(--m-ease); }
 .m-pop-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; padding: 2px 2px 6px; }
 .m-pop-title .m-ic { color: var(--m-accent); }
@@ -609,8 +610,8 @@
 .m-seg-btn .m-ic { width: 15px; height: 15px; }
 .m-seg-btn:hover { color: var(--m-text); }
 .m-seg-btn[aria-checked="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-xs), 0 0 0 1px var(--m-divider); }
-.m-swatches { display: grid; grid-template-columns: repeat(9, 1fr); gap: 7px; }
-.m-swatch { aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); transition: transform var(--m-dur) var(--m-ease), box-shadow var(--m-dur) var(--m-ease); }
+.m-swatches { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: min(7px, 1.6vw); }
+.m-swatch { aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; border: 0; cursor: pointer; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); transition: transform var(--m-dur) var(--m-ease), box-shadow var(--m-dur) var(--m-ease); }
 .m-swatch:hover { transform: scale(1.1); }
 .m-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 4px var(--sw, var(--m-accent)); }
 .m-swatch-auto { --sw: var(--m-surface-3); display: grid; place-items: center; color: var(--m-text-2); }
@@ -650,12 +651,100 @@ html.m-theming *, html.m-theming *::before, html.m-theming *::after { transition
 .m-on[data-m-density="compact"] ul[role="tablist"] > li[role="tab"] { padding: 4px 12px !important; }
 .m-on[data-m-density="compact"] [role="tabpanel"] section[data-id] { border-radius: var(--m-radius) !important; }
 .m-on[data-m-density="compact"] [data-id$="-FieldSectionItemContainer"] { padding-block: 1px !important; }
-.m-on[data-m-density="compact"] :not([data-id="topBar"]) ul[data-id="CommandBar"] > li > button { height: 30px !important; }
+.m-on[data-m-density="compact"] ul[data-id="CommandBar"]:not([data-id="topBar"] *) > li > button { height: 30px !important; }
 @media (max-width: 1100px) { .m-on { --m-gap: 6px; --m-radius-panel: calc(12px * var(--m-rs)); } }
 @media (max-width: 767px) {
   .m-on #mainContent { margin: 0 !important; height: 100% !important; border-radius: 0 !important; box-shadow: none !important; }
   .m-on [data-id="form-header"] { padding: 12px 14px 4px !important; }
   .m-on ul[role="tablist"] { padding: 4px 10px 8px !important; }
+}
+
+/* narrow top bar (tablets, phones; modern.js sets data-m-tools="end"): our tools sit right before the client's
+ * icons, in room reserved inside the top bar, so the client fits its own items (app name, icons) around them */
+.m-on[data-m-tools="end"] [data-id="topBar"] > div:has(ul[data-id="CommandBar"]) { padding-inline-start: var(--m-tools-w, 0px) !important; box-sizing: content-box; flex: none !important; }
+/* the client decides on its own whether the app name fits (without counting that room): let it shrink instead of
+ * pushing the client's icons off the screen */
+.m-on[data-m-tools="end"] [data-id="topBar"] > div:has([data-id="dynamics-button"]) { min-width: 0 !important; flex-shrink: 1 !important; }
+.m-on[data-m-tools="end"] [data-id="appBreadCrumb"] { min-width: 0 !important; flex-shrink: 1 !important; overflow: hidden; }
+.m-on[data-m-tools="end"] [data-id="appBreadCrumbText"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; unicode-bidi: plaintext; text-align: start; }
+.m-tools[data-size="end"] { gap: 2px; }
+.m-tools [hidden] { display: none !important; }
+.m-tools[data-size="end"] .m-search-pill { width: 36px; height: 36px; padding: 0; justify-content: center; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--m-chrome-fg); }
+.m-tools[data-size="end"] .m-search-pill:hover { background: var(--m-chrome-hover); color: var(--m-chrome-fg-strong); box-shadow: none; }
+.m-tools[data-size="end"] .m-search-pill .m-ic { width: 18px; height: 18px; }
+.m-tools[data-size="end"] .m-search-pill :is(.m-sp-text, .m-kbd) { display: none; }
+.m-tools[data-size="end"] .m-icon-btn { width: 36px; height: 36px; }
+/* narrow: one search button - the palette opens the client's search page too ("Search records", and "Search all
+ * records for ..." while typing), so the client's own search button gives way to it. Phones: logo without the name. */
+.m-on[data-m-phone] [data-id="dynamics-button"] { padding-inline: 10px 4px !important; }
+/* site map open over the page: the client marks the menu button with a solid accent square - a soft tint instead */
+.m-on[data-m-phone] [data-id="navbutton"][aria-expanded="true"] > div { background: var(--m-accent-soft) !important; box-shadow: none !important; border-radius: var(--m-radius) !important; }
+.m-on[data-m-phone] [data-id="navbutton"][aria-expanded="true"] .symbolFont { color: var(--m-accent-strong) !important; }
+.m-on[data-m-phone] [data-id="dynamics-button"] > span::after { display: none; }
+.m-on[data-m-tools="end"][data-m-palette] [data-id="topBar"] li:has(> button[data-id="searchLauncher"]) { display: none !important; }
+.m-on[data-m-phone] [data-id="appBreadCrumb"] { margin-inline-start: 2px; min-width: 0; padding-inline: 10px !important; }
+
+/* our overlays on phones: the palette fills the screen (above the on-screen keyboard), Appearance is a bottom sheet */
+.m-pal-close, .m-pop-close { display: none; }
+.m-pop-close { margin-inline-start: auto; width: 32px; height: 32px; color: var(--m-text-3); }
+.m-pop-close:hover { background: var(--m-hover); color: var(--m-text); }
+.m-sheet-scrim { position: fixed; inset: 0; z-index: 2147483000; display: none; background: rgb(15 12 30 / 0.32); -webkit-tap-highlight-color: transparent; }
+[data-m-theme="dark"] .m-sheet-scrim { background: rgb(0 0 0 / 0.5); }
+.m-sheet-scrim.is-open { display: block; animation: m-fade 160ms ease-out; }
+.m-pop.is-sheet {
+  inset: auto 0 0 0; width: auto; max-width: none; max-height: min(88vh, calc(var(--m-vvh, 100vh) - 24px)); overscroll-behavior: contain;
+  padding: 8px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; border-inline: 0; border-bottom: 0;
+}
+.m-pop.is-sheet::before { content: ""; display: block; width: 40px; height: 4px; margin: 0 auto 8px; border-radius: 4px; background: var(--m-border-strong); }
+.m-pop.is-sheet.is-open { animation: m-sheet 280ms var(--m-ease); }
+.m-pop.is-sheet .m-pop-close { display: grid; }
+.m-pop.is-sheet .m-swatches { gap: min(9px, 2vw); }
+@media (max-width: 380px) { .m-pop.is-sheet .m-swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; justify-items: center; } .m-pop.is-sheet .m-swatch { width: 100%; max-width: 44px; } }
+.m-pop.is-sheet .m-select { font-size: 16px; }
+@keyframes m-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@media (max-width: 599px) {
+  .m-scrim.m-pal-scrim { padding: 0; align-items: flex-start; }
+  .m-pal { width: 100%; height: var(--m-vvh, 100vh); max-height: none; border: 0; border-radius: 0; animation: m-fade 160ms ease-out; }
+  .m-pal-head { padding: calc(8px + env(safe-area-inset-top)) 8px 8px 14px; gap: 10px; }
+  .m-pal-list { padding: 4px 6px calc(12px + env(safe-area-inset-bottom)); overscroll-behavior: contain; }
+  .m-pal-item { min-height: 48px; padding: 6px 10px; }
+  .m-pal-close { display: grid; color: var(--m-text-2); }
+  .m-pal-close:hover { background: var(--m-hover); color: var(--m-text); }
+  .m-pal-head .m-kbd, .m-pal-foot { display: none; }
+}
+
+/* touch: no keyboard hints, bigger targets, no hover states that stick after a tap, press feedback instead */
+.m-on [data-id="topBar"], .m-on [data-id="navbar-container"], .m-on ul[data-id="CommandBar"], .m-on ul[role="tablist"], .m-tools, .m-pal, .m-pop { -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  .m-on [data-id="topBar"] ul[data-id="CommandBar"] > li > button { width: 44px !important; height: 40px !important; margin: 4px 2px !important; }
+  .m-on [data-id="navbutton"] { width: 40px !important; height: 40px !important; margin: 4px 6px !important; }
+  .m-on ul[data-id="CommandBar"]:not([data-id="topBar"] *) > li > button { height: 40px !important; margin-block: 1px !important; }
+  .m-tools[data-size="end"] :is(.m-search-pill, .m-icon-btn) { width: 40px; height: 40px; }
+  .m-icon-btn { width: 40px; height: 40px; }
+  .m-pop-close { width: 36px; height: 36px; }
+  .m-search-pill .m-kbd, .m-pal-head .m-kbd { display: none; }
+  .m-pal-hints { visibility: hidden; }
+  .m-pal-close { display: grid; }
+  .m-seg-btn { height: 40px; }
+  .m-select { height: 44px; font-size: 16px; }
+  .m-link-btn { padding: 10px 10px; }
+}
+@media (hover: none) {
+  .m-on [data-id="navbutton"]:hover, .m-on [data-id="topBar"] ul[role="menubar"] > li > button:hover, .m-on ul[data-id="CommandBar"] > li > button:hover,
+  .m-on li[data-id^="sitemap-entity-"]:hover > div, .m-on ul[role="tablist"] > li[role="tab"]:hover, .m-on [id^="navigateBackButton"]:hover,
+  .m-on h1[data-id^="ViewSelector_"]:hover > div, .m-on [data-id="form-selector"]:hover, .m-icon-btn:hover, .m-tools[data-size="end"] .m-search-pill:hover, .m-pop-close:hover { background: transparent !important; }
+  .m-on li[data-id^="sitemap-entity-"][aria-selected="true"]:hover > div { background: var(--m-panel) !important; }
+  .m-on ul[role="tablist"] > li[role="tab"][aria-selected="true"]:hover { background: var(--m-accent-soft) !important; }
+  .m-on [role="tabpanel"] section[data-id]:hover { box-shadow: var(--m-shadow-xs) !important; }
+  .m-on [id^="headerControlsList_"] > div:has(> div + div):hover { background: var(--m-surface-2) !important; border-color: var(--m-divider) !important; }
+  .m-on li[data-id^="sitemap-entity-"]:hover img, .m-swatch:hover, .m-theme-btn:hover .m-ic, .m-frame a[id^="AppModuleTileSec_"]:hover { transform: none; }
+  .m-on [data-id="navbutton"]:active, .m-on [data-id="topBar"] ul[role="menubar"] > li > button:active, .m-on ul[data-id="CommandBar"] > li > button:not(:is([data-id*="|HomePageGrid|"][data-id$=".NewRecord"], [data-id*="|Form|"][data-id$=".Save"])):active,
+  .m-on li[data-id^="sitemap-entity-"]:not([aria-selected="true"]):active > div, .m-on ul[role="tablist"] > li[role="tab"]:not([aria-selected="true"]):active, .m-on [id^="navigateBackButton"]:active,
+  .m-icon-btn:active, .m-tools[data-size="end"] .m-search-pill:active, .m-pal-item:active { background: var(--m-press) !important; }
+}
+/* iPhone / iPad Safari zooms into any field whose text is under 16px when it gets focus */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 767px) { .m-on :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px !important; } }
 }
 .m-on[data-m-motion="full"] [data-id="editFormRoot"], .m-on[data-m-motion="full"] [data-id^="dataSetRoot_0"], .m-on[data-m-motion="full"] #DashboardView { animation: m-enter 260ms var(--m-ease) backwards; }
 @keyframes m-enter { from { opacity: 0; transform: translateY(6px); } }

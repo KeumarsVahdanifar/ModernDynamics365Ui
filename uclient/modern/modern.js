@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.2.1
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.3.0
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.2.1';
+    var VERSION = '1.3.0';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -130,7 +130,8 @@
             setDensity: 'Density: {d}', setAccent: 'Accent: {a}', font: 'Font', layout: 'Layout', floating: 'Floating', flat: 'Flat',
             embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
-            langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System'
+            langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
+            close: 'Close', searchRecords: 'Search records'
         },
         fa: {
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
@@ -142,7 +143,8 @@
             setDensity: 'تراکم: {d}', setAccent: 'رنگ اصلی: {a}', font: 'قلم', layout: 'چیدمان', floating: 'شناور', flat: 'ساده',
             embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
             language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
-            langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم'
+            langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم',
+            close: 'بستن', searchRecords: 'جستجوی رکوردها'
         }
     };
     function uiLangId() {
@@ -193,6 +195,14 @@
     var ctx = { org: P.org || '', appId: bootAppId, appUnique: (appNames[bootAppId] || {}).u, appName: (appNames[bootAppId] || {}).d, page: '', etn: '', id: '', theme: 'light' };
     var mqDark = W.matchMedia ? W.matchMedia('(prefers-color-scheme: dark)') : null;
     var mqMotion = W.matchMedia ? W.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    // phones: overlays become full-screen / bottom sheets, the top bar keeps every tool next to the client's icons
+    var mqPhone = W.matchMedia ? W.matchMedia('(max-width: 599px)') : null;
+    function phone() { return !!(mqPhone && mqPhone.matches); }
+    // the on-screen keyboard shrinks only the visual viewport: full-screen overlays follow it
+    if (W.visualViewport) {
+        var vv = function () { HTML.style.setProperty('--m-vvh', Math.round(W.visualViewport.height) + 'px'); };
+        vv(); W.visualViewport.addEventListener('resize', vv);
+    }
     var USERKEYS = { theme: 'theme', accent: 'accent', density: 'density', layout: 'layout', font: 'font', motion: 'motion', forceDark: 'forceDark' };
     function curApp() { return appOverride([ctx.appId, ctx.appUnique, ctx.appName]); }
     function pref(name) {
@@ -551,7 +561,8 @@
         motion: '<path d="M4 12c2-4 4-4 6 0s4 4 6 0 3-3.5 4-2"/>',
         contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
         type: '<path d="M5 7V5h14v2M9 19h6M12 5v14"/>',
-        panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16"/><rect x="11" y="8" width="7" height="8" rx="1.5"/>'
+        panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16"/><rect x="11" y="8" width="7" height="8" rx="1.5"/>',
+        x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
     };
     function icon(name, cls) {
         return '<svg class="m-ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.sparkle) + '</svg>';
@@ -640,13 +651,19 @@
     function buildPalette() {
         var input = el('input', { class: 'm-pal-input', type: 'text', spellcheck: 'false', autocomplete: 'off', 'aria-label': t('search'), placeholder: t('search') });
         var list = el('div', { class: 'm-pal-list', role: 'listbox', id: 'm-pal-list' });
+        var closeBtn = el('button', { type: 'button', class: 'm-icon-btn m-pal-close', title: t('close'), 'aria-label': t('close'), html: icon('x') });
+        closeBtn.addEventListener('click', function () { closePalette(); });
         var panel = el('div', { class: 'm-pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('search') }, [
-            el('div', { class: 'm-pal-head' }, [el('span', { class: 'm-pal-lead', html: icon('search') }), input, el('kbd', { class: 'm-kbd', text: 'Esc' })]),
+            el('div', { class: 'm-pal-head' }, [el('span', { class: 'm-pal-lead', html: icon('search') }), input, el('kbd', { class: 'm-kbd', text: 'Esc' }), closeBtn]),
             list,
-            el('div', { class: 'm-pal-foot' }, [el('span', { text: t('hints') }), el('span', { class: 'm-pal-brand', html: icon('sparkle') + '<span></span>' })])
+            el('div', { class: 'm-pal-foot' }, [el('span', { class: 'm-pal-hints', text: t('hints') }), el('span', { class: 'm-pal-brand', html: icon('sparkle') + '<span></span>' })])
         ]);
         panel.querySelector('.m-pal-brand span').textContent = (CONFIG.brand.name || '') + ' · Modern UI';
-        var scrim = el('div', { class: 'm-scrim m-pal-scrim', onmousedown: function (e) { if (e.target === scrim) closePalette(); } }, [panel]);
+        // outside: a mouse closes on press; a finger closes on the tap itself, so the tap never reaches the page underneath
+        var downOutside = false;
+        var scrim = el('div', { class: 'm-scrim m-pal-scrim' }, [panel]);
+        scrim.addEventListener('pointerdown', function (e) { downOutside = e.target === scrim; if (downOutside && e.pointerType === 'mouse') closePalette(); });
+        scrim.addEventListener('click', function (e) { if (e.target === scrim && downOutside) closePalette(); });
         scrim.setAttribute('dir', uiDir());
         D.body.appendChild(scrim);
         var state = { items: [], active: 0, seq: 0 };
@@ -664,6 +681,8 @@
             var a = [], can = CONFIG.userCanChange || {}, dark = ctx.theme === 'dark';
             if (can.theme !== false) a.push({ title: t('switchTheme', { t: t(dark ? 'light' : 'dark') }), icon: dark ? 'sun' : 'moon', run: function () { setTheme(dark ? 'light' : 'dark'); }, kw: 'theme dark light پوسته تیره روشن' });
             if (ctx.etn) a.push({ title: t('newRecord', { e: ctx.etnLabel || ctx.etn }), icon: 'plus', run: function () { newRecord(ctx.etn); }, kw: 'new create جدید ایجاد' });
+            // the client's own search page (on a narrow top bar its button gives way to this palette)
+            a.push({ title: t('searchRecords'), icon: 'globe', run: function () { if (!clickEl('button[data-id="searchLauncher"]')) searchAll(''); }, kw: 'search find records جستجو رکورد', hideEmpty: HTML.getAttribute('data-m-tools') !== 'end' });
             a.push({ title: t('refresh'), icon: 'refresh', run: function () { if (!clickEl('[data-id$="RefreshModernButton"]')) location.reload(); }, kw: 'refresh reload تازه' });
             a.push({ title: t('home'), icon: 'home', run: function () { clickEl('li[data-id^="sitemap-entity-Home"]'); }, kw: 'home dashboard خانه' });
             a.push({ title: t('back'), icon: 'back', run: function () { history.back(); }, kw: 'back بازگشت' });
@@ -814,6 +833,9 @@
         }
         var parts = [el('div', { class: 'm-pop-title', html: icon('sliders') + '<span></span>' })];
         parts[0].querySelector('span').textContent = t('appearance');
+        var popClose = el('button', { type: 'button', class: 'm-icon-btn m-pop-close', title: t('close'), 'aria-label': t('close'), html: icon('x') });
+        popClose.addEventListener('click', function () { closeAppearance(); });
+        parts[0].appendChild(popClose);
         var segs = [];
         function section(label, node, hint) {
             parts.push(el('div', { class: 'm-field-label', text: label }));
@@ -873,23 +895,34 @@
             });
         }
         refresh();
-        return { panel: panel, refresh: refresh };
+        // phones: the panel is a bottom sheet over a scrim; tapping the scrim closes it (the tap stays on the scrim)
+        var sheetScrim = el('div', { class: 'm-sheet-scrim' });
+        sheetScrim.addEventListener('click', function () { closeAppearance(); });
+        D.body.insertBefore(sheetScrim, panel);
+        return { panel: panel, refresh: refresh, scrim: sheetScrim };
     }
+    function appOpen() { return !!(app && app.panel.classList.contains('is-open')); }
     function openAppearance(anchor) {
         if (!CONFIG.features.appearancePanel || !D.body) return;
         closePalette();
         if (!app) app = buildAppearance();
         app.refresh();
-        var a = anchor || D.getElementById('m-appearance-btn');
-        var r = a && a.getBoundingClientRect && a.offsetWidth ? a.getBoundingClientRect() : { left: innerWidth - 360, width: 0, bottom: 48 };
-        var w = 340;
-        app.panel.style.top = Math.round(r.bottom + 8) + 'px';
-        app.panel.style.left = Math.round(Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8)) + 'px';
+        var sheet = phone();
+        app.panel.classList.toggle('is-sheet', sheet);
+        app.scrim.classList.toggle('is-open', sheet);
+        if (sheet) { app.panel.style.top = ''; app.panel.style.left = ''; }
         app.panel.classList.add('is-open');
+        if (!sheet) {   // under its button, kept inside the window (measured: the panel is open now)
+            var a = anchor || D.getElementById('m-appearance-btn');
+            var r = a && a.getBoundingClientRect && a.offsetWidth ? a.getBoundingClientRect() : { left: innerWidth - 368, width: 0, bottom: 48 };
+            var w = app.panel.offsetWidth || 360;
+            app.panel.style.top = Math.round(r.bottom + 8) + 'px';
+            app.panel.style.left = Math.round(Math.min(Math.max(8, r.left + r.width / 2 - w / 2), innerWidth - w - 8)) + 'px';
+        }
     }
-    function closeAppearance() { if (app) app.panel.classList.remove('is-open'); }
+    function closeAppearance() { if (app) { app.panel.classList.remove('is-open'); app.scrim.classList.remove('is-open'); } }
     D.addEventListener('mousedown', function (e) {
-        if (app && app.panel.classList.contains('is-open') && !app.panel.contains(e.target) && !(e.target.closest && e.target.closest('#m-appearance-btn'))) closeAppearance();
+        if (appOpen() && !app.panel.classList.contains('is-sheet') && !app.panel.contains(e.target) && !(e.target.closest && e.target.closest('#m-appearance-btn'))) closeAppearance();
     }, true);
 
     /* =============================================================================================
@@ -998,22 +1031,49 @@
         }
         if (CONFIG.features.appearancePanel) {
             var abtn = el('button', { type: 'button', id: 'm-appearance-btn', class: 'm-icon-btn', title: t('appearance'), 'aria-label': t('appearance'), html: icon('sliders') });
-            abtn.addEventListener('click', function () { if (app && app.panel.classList.contains('is-open')) closeAppearance(); else openAppearance(abtn); });
+            abtn.addEventListener('click', function () { if (appOpen()) closeAppearance(); else openAppearance(abtn); });
             tools.appendChild(abtn);
         }
         D.body.appendChild(tools);
     }
-    // Centre the tools in the real gap between the brand group and the top-bar icons; shrink as needed.
+    // Wide top bar: the tools are centred in the gap between the brand group and the top-bar icons.
+    // Narrow top bar (tablets, phones): they sit right before the client's icons, in space reserved inside the
+    // top bar (--m-tools-w), so the client lays its own items out around them - every tool stays reachable.
+    var toolsMode = null, toolsModeW = 0;
     function layoutTools() {
         var tools = D.getElementById('m-tools'), tb = D.querySelector('[data-id="topBar"]');
         if (!tools || !tb) return;
+        HTML.toggleAttribute('data-m-phone', phone());
+        HTML.toggleAttribute('data-m-palette', !!tools.querySelector('.m-search-pill'));
         var brand = tb.querySelector('[data-id="appBreadCrumb"]') || tb.querySelector('[data-id="dynamics-button"]');
         var icons = tb.querySelector('ul[data-id="CommandBar"]');
         var br = brand && brand.getBoundingClientRect(), ir = icons && icons.getBoundingClientRect();
         var rtl = getComputedStyle(tb).direction === 'rtl';
-        var start = rtl ? (ir && ir.width ? ir.right : 0) : (br ? br.right : 0);
-        var end = rtl ? (br ? br.left : innerWidth) : (ir && ir.width ? ir.left : innerWidth);
+        var hasIcons = !!(ir && ir.width);
+        var iconsEdge = hasIcons ? (rtl ? ir.right : ir.left) : (rtl ? 0 : innerWidth);
+        var start = rtl ? iconsEdge : (br ? br.right : 0);
+        var end = rtl ? (br ? br.left : innerWidth) : iconsEdge;
         var gap = end - start - 32, btns = tools.querySelectorAll('.m-icon-btn').length * 40;
+        // the mode changes only when the width really changes (no flip-flop while the client re-lays out)
+        var w = tb.getBoundingClientRect().width;
+        if (toolsMode === null || Math.abs(w - toolsModeW) > 40 || (toolsMode === 'center' && gap < 40 + btns)) {
+            toolsMode = (w < 900 || gap < 40 + btns) ? 'end' : 'center';
+            toolsModeW = w;
+        }
+        HTML.setAttribute('data-m-tools', toolsMode);
+        var themeBtn = tools.querySelector('.m-theme-btn');
+        if (toolsMode === 'end') {
+            tools.setAttribute('data-size', 'end');
+            // very small phones: the theme switch moves into Appearance (which has it) when both exist
+            if (themeBtn) themeBtn.hidden = innerWidth < 400 && !!tools.querySelector('#m-appearance-btn');
+            var tw = Math.ceil(tools.getBoundingClientRect().width) + 6;
+            if (HTML.style.getPropertyValue('--m-tools-w') !== tw + 'px') HTML.style.setProperty('--m-tools-w', tw + 'px');
+            tools.style.removeProperty('--m-pill-w');
+            tools.style.left = Math.round(rtl ? iconsEdge + tw / 2 : iconsEdge - tw / 2) + 'px';
+            return;
+        }
+        if (themeBtn) themeBtn.hidden = false;
+        HTML.style.removeProperty('--m-tools-w');
         var size = gap >= 360 + btns ? 'l' : gap >= 220 + btns ? 's' : gap >= 40 + btns ? 'xs' : 'none';
         tools.setAttribute('data-size', size);
         tools.style.setProperty('--m-pill-w', (size === 'l' ? Math.min(440, gap - btns - 40) : size === 's' ? Math.min(300, gap - btns - 16) : 34) + 'px');
@@ -1027,7 +1087,10 @@
         readAppProps();
         mountTools();
         layoutTools();
-        W.addEventListener('resize', function () { layoutTools(); });
+        W.addEventListener('resize', function () {
+            layoutTools();
+            if (appOpen() && app.panel.classList.contains('is-sheet') !== phone()) openAppearance();   // rotated / resized: sheet <-> popover
+        });
         if (W.ResizeObserver) { var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) new ResizeObserver(function () { layoutTools(); }).observe(tbEl); }
         setInterval(function () { layoutTools(); syncFrames(); }, 1200);
         checkLocation();

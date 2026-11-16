@@ -8,7 +8,8 @@
 #>
 param(
     [string]$OrgUrl = $env:MODERNUI_ORG_URL,              # https://<server>/<org>; or set MODERNUI_ORG_URL once
-    [string[]]$Runs = @('stock-light', 'modern-light', 'modern-dark'),   # also: solution-light, solution-dark, modern-light-rtl, modern-dark-rtl
+    [string[]]$Runs = @('stock-light', 'modern-light', 'modern-dark'),   # also: solution-light, solution-dark, modern-light-rtl, modern-dark-rtl,
+                                                                         # and any run + -phone / -iphone / -tablet / -tablet-landscape (device emulation)
     [string]$Apps = 'all',
     [int]$Entries = 6, [int]$Records = 3, [int]$Width = 1600, [int]$Height = 1000,
     [string]$Out = (Join-Path $PSScriptRoot 'uitest-out'),
@@ -25,7 +26,9 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 try {
     $jobs = foreach ($r in $Runs) {
         $p = $r.Split('-'); $mode = $p[0]; $theme = $p[1]; $rtl = $p -contains 'rtl'
-        $a = @((Join-Path $PSScriptRoot 'uitest-apps.js'), '--mode', $mode, '--theme', $theme, '--out', (Join-Path $Out $r), '--apps', $Apps, '--entries', $Entries, '--records', $Records, '--width', $Width, '--height', $Height)
+        $device = (@($p | Select-Object -Skip 2 | Where-Object { $_ -ne 'rtl' }) -join '-')
+        $a = @((Join-Path $PSScriptRoot 'uitest-apps.js'), '--mode', $mode, '--theme', $theme, '--out', (Join-Path $Out $r), '--apps', $Apps, '--entries', $Entries, '--records', $Records)
+        if ($device) { $a += @('--device', $device) } else { $a += @('--width', $Width, '--height', $Height) }
         if ($rtl) { $a += '--rtl' }
         Start-Process -FilePath node -ArgumentList ($a | ForEach-Object { '"' + $_ + '"' }) -NoNewWindow -PassThru -RedirectStandardOutput (Join-Path $Out "$r.stdout.txt") -RedirectStandardError (Join-Path $Out "$r.stderr.txt")
     }

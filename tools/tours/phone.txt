@@ -1,0 +1,38 @@
+# Phone walk (read-only; run with --device phone|iphone-se|tablet ...): top bar with every tool, the palette
+# full screen, Appearance as a bottom sheet, site map, list, a record, scrolled record.
+eval:evals/mobile.js
+eval:evals/topbar-flex.js
+shot:m01-home
+tap:.m-tools .m-search-pill
+wait:800
+shot:m02-palette
+type:پرس
+wait:1500
+shot:m03-palette-typed
+tap:.m-pal-close
+wait:600
+tap:#m-appearance-btn
+wait:900
+shot:m04-appearance
+tapxy:200,40
+wait:600
+eval:evals/mobile.js
+eval:evals/topbar-flex.js
+tap:[data-id="navbutton"]
+wait:1500
+shot:m05-sitemap
+tap:[data-id="navbutton"]
+wait:800
+goto:pagetype=entitylist&etn=new_nurse
+wait:3000
+eval:evals/mobile.js
+eval:evals/topbar-flex.js
+shot:m06-list
+goto:pagetype=entityrecord&etn=new_nurse&id=b3cb27bb-9cf1-ea11-82fe-0050568bbdc0
+wait:3000
+nosave
+eval:evals/mobile.js
+eval:evals/topbar-flex.js
+shot:m07-form
+swipe:200,600,0,-400
+shot:m08-form-scrolled

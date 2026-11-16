@@ -14,6 +14,7 @@ param(
     [ValidateSet('', 'light', 'dark', 'system')][string]$Theme = '',
     [switch]$Off, [switch]$Solution, [switch]$Rtl, [switch]$Headed, [switch]$KeepOpen,
     [int]$Width = 1600, [int]$Height = 1000,
+    [string]$Device = '',                                 # phone, iphone, iphone-se, phone-landscape, tablet, tablet-landscape, ipad
     [string]$CredentialFile = "$HOME\.dataverse\ifd.cred",
     [string]$PlaywrightPath = (Join-Path $PSScriptRoot '..\..\Dynamics365OnPremiseAI\uitest\node_modules\playwright')
 )
@@ -23,7 +24,8 @@ $env:DVXRM_URL = $OrgUrl
 $env:DVXRM_USER = $cred.UserName
 $env:DVXRM_PASS = $cred.GetNetworkCredential().Password
 if (Test-Path $PlaywrightPath) { $env:PW_PATH = (Resolve-Path $PlaywrightPath).Path }
-$a = @((Join-Path $PSScriptRoot 'preview.js'), '--app', $AppId, '--out', $Out, '--steps', $Steps, '--width', $Width, '--height', $Height)
+$a = @((Join-Path $PSScriptRoot 'preview.js'), '--app', $AppId, '--out', $Out, '--steps', $Steps)
+if ($Device) { $a += @('--device', $Device) } else { $a += @('--width', $Width, '--height', $Height) }
 if ($Theme) { $a += @('--theme', $Theme) }
 if ($Off) { $a += '--off' }; if ($Solution) { $a += '--solution' }; if ($Rtl) { $a += '--rtl' }; if ($Headed) { $a += '--headed' }; if ($KeepOpen) { $a += '--keep-open' }
 try { & node @a } finally { Remove-Item Env:DVXRM_PASS -ErrorAction SilentlyContinue }

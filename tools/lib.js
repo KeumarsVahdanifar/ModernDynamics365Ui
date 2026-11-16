@@ -5,7 +5,23 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require(process.env.PW_PATH || 'playwright');
+const { chromium, devices } = require(process.env.PW_PATH || 'playwright');
+
+/**
+ * Phone / tablet emulation: real mobile user agent, touch, device pixel ratio and viewport, so the client
+ * renders its own phone or tablet layout (as on a real device), not just a narrow desktop window.
+ *   phone (Pixel 7), phone-landscape, iphone (iPhone 13), iphone-se, tablet (Galaxy Tab S4), tablet-landscape,
+ *   ipad (iPad gen 7), or any Playwright device name. Returns {} for none / desktop.
+ */
+const DEVICE_ALIASES = { phone: 'Pixel 7', 'phone-landscape': 'Pixel 7 landscape', iphone: 'iPhone 13', 'iphone-se': 'iPhone SE', tablet: 'Galaxy Tab S4', 'tablet-landscape': 'Galaxy Tab S4 landscape', ipad: 'iPad (gen 7)' };
+function deviceOptions(name) {
+    if (!name || name === 'desktop') return {};
+    const d = devices[DEVICE_ALIASES[name] || name];
+    if (!d) throw new Error('unknown device ' + name + ' (use ' + Object.keys(DEVICE_ALIASES).join(', ') + ' or a Playwright device name)');
+    const o = Object.assign({}, d);
+    delete o.defaultBrowserType;
+    return o;
+}
 
 const MODERN_DIR = path.resolve(__dirname, '..', 'uclient', 'modern');
 const MIME = { '.js': 'application/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
@@ -21,7 +37,7 @@ async function signIn(page) {
 }
 
 /**
- * opts: { base, app, off, solution, theme, rtl, width, height, headed, modernDir, wrDir }
+ * opts: { base, app, off, solution, theme, rtl, width, height, device, headed, modernDir, wrDir }
  *   solution: install like the solution does (no main.htm line; web resources + ribbon enable rule)
  * Returns { browser, ctx, page, log }. Routes are installed after sign-in (ADFS must run untouched).
  */
@@ -30,9 +46,11 @@ async function open(opts) {
     const modernDir = opts.modernDir || MODERN_DIR;
     const injectLine = fs.readFileSync(path.join(modernDir, 'INJECT.txt'), 'utf8').trim();
     const browser = await chromium.launch({ channel: opts.channel || 'chrome', headless: !opts.headed });
+    const dev = deviceOptions(opts.device);
     const ctx = await browser.newContext({
+        ...dev,
         httpCredentials: { username: process.env.DVXRM_USER, password: process.env.DVXRM_PASS },
-        viewport: { width: opts.width || 1600, height: opts.height || 1000 },
+        viewport: opts.device && !opts.width ? dev.viewport : { width: opts.width || 1600, height: opts.height || 1000 },
         ignoreHTTPSErrors: true,
         serviceWorkers: opts.rtl ? 'block' : 'allow',
         colorScheme: opts.theme === 'dark' ? 'dark' : 'light'
@@ -213,9 +231,9 @@ function pageInfo() {
     return {
         url: location.href, page: q.get('pagetype') || '', etn: q.get('etn') || '',
         modern: !!(window.ModernUI && window.ModernUI.active), title: document.title,
-        rows: document.querySelectorAll('.wj-row[role="row"][aria-rowindex]').length,
+        rows: document.querySelectorAll('.wj-row[role="row"][aria-rowindex]').length || document.querySelectorAll('li[data-id^="entity_control-ListItem_"]').length,   // grid rows, or cards (narrow screens)
         header: (document.querySelector('[data-id="header_title"]') || {}).textContent || ''
     };
 }
 
-module.exports = { solutionInstall, open, blockSave, layoutCheck, darkLeaks, pageInfo, signIn };
+module.exports = { deviceOptions, solutionInstall, open, blockSave, layoutCheck, darkLeaks, pageInfo, signIn };

@@ -36,7 +36,7 @@ Contents (publisher `ModernUI`, prefix `mui`):
 
 ### Install the solution
 
-1. **Settings → Solutions → Import** → `dist/ModernUI_<version>_managed.zip` (for example `ModernUI_1_2_1_0_managed.zip`).
+1. **Settings → Solutions → Import** → `dist/ModernUI_<version>_managed.zip` (for example `ModernUI_1_3_0_0_managed.zip`).
 2. Wait a minute or two, then refresh the app with Ctrl+F5. If the new look doesn't appear, run **Publish All Customizations** once.
 
 Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is added next to the organisation's existing ones. It loads Modern UI on every page, shows only for users who chose the classic look, and turns it back on when clicked. Check it yourself with `.\tools\Preview-ModernUi.ps1 -AppId <id> -Off -Steps "@tools\tours\installed.txt"` (`-Off` = nothing injected, only what the org serves).
@@ -93,7 +93,13 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 - **Appearance panel (theme designer).** Theme, accent, density, layout, font, motion, dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
 - **Command palette (Ctrl+K / Ctrl+Shift+P).** Recent records, every site-map entry of the app, live record search in the current table (Web API), actions (new, refresh, home, back, advanced find, settings, theme, density, accent, dark embedded pages).
 - **Other.** `/` focuses the grid search box, page-enter motion (honours *reduce motion*), comfortable and compact density, thin scrollbars, self-hosted fonts (no outside CDN), English and Persian texts, right-to-left aware.
-- **Responsive.** Works from wide screens down to phone width; command bars re-measure after every size, font or density change, so buttons never pile up.
+- **Phones and tablets, nothing left out.** Tested with real device emulation (mobile browser, touch, pixel ratio) on phones from 320 px wide, landscape phones, tablets in both orientations, light and dark, left-to-right and right-to-left. This client build keeps its desktop layout and narrows it (form factor 1); Modern UI follows it:
+  - **Top bar:** search, theme and Appearance stay on screen next to the client's own icons, in room reserved inside the top bar. The client lays its own items out around them; a long app name shortens with an ellipsis. On a narrow top bar there is one search button: the palette also opens the client's search page (*Search records*, and *Search all records for …* while typing). Phones show the logo without the brand name. Under 400 px the theme switch moves into Appearance, which has it.
+  - **Search** (the palette) fills the screen and stays above the on-screen keyboard. It has a close button, since phones have no Esc key.
+  - **Appearance** is a bottom sheet with a backdrop. Tapping the backdrop or the close button closes it, and the tap never reaches the page underneath.
+  - **Touch:** 40 px or larger targets in the top bar and command bars, press feedback instead of hover states that would stick after a tap, no keyboard hints, no tap flash. The full-screen search and the sheet keep clear of the notch and the home bar (safe areas).
+  - **iPhone / iPad Safari:** fields get 16 px text on screens up to 767 px, because Safari zooms into smaller text when a field is focused. The tests run Chrome's engine with phone emulation; this Safari-only rule has not been checked on a real iPhone.
+  - Command bars re-measure after every size, font or density change, so buttons never pile up.
 
 ## Settings (`modern.config.js`)
 
@@ -173,6 +179,8 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 .\tools\Test-ModernUi.ps1                                            # every app: stock + modern light + modern dark -> report.html
 .\tools\Test-ModernUi.ps1 -Runs solution-light,solution-dark         # the same through the solution loader
 .\tools\Test-ModernUi.ps1 -Runs modern-light-rtl                     # mirrored (right-to-left) session
+.\tools\Test-ModernUi.ps1 -Runs solution-light-phone,solution-dark-tablet   # device emulation; also -iphone, -iphone-se, -phone-landscape, -tablet-landscape, -ipad
+.\tools\Preview-ModernUi.ps1 -AppId <id> -Solution -Device phone -Steps "@tools\tours\phone.txt"   # top bar, palette, Appearance sheet, site map, list, record by touch
 .\tools\Preview-ModernUi.ps1 -AppId <id> -Steps "@tools\tours\interactions.txt"   # menus, dialogs, pickers, BPF, quick create, apps page, sizes
 .\tools\Preview-ModernUi.ps1 -AppId <id> -Solution -Steps "@tools\tours\solution.txt"
 ```
@@ -180,6 +188,7 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 - The all-apps suite reads the org's app list and opens, per app, the home page, the first site-map entries and the first records of the first lists. Every page is screenshotted and checked against the stock run: Modern UI errors, truncated or clipped text, top-bar overlaps, and in dark mode anything still painting light colours. `report.html` shows stock and modern side by side.
 - **Nothing is written.** Every opened record gets a save blocker (autosave included), dialogs are cancelled, only a browser's "leave page?" prompt is accepted.
 - `-Solution` / `solution-*` runs behave like the installed solution: they serve `dist/webresources` and run `loader.js` in the top bar's ribbon frame, as the button's enable rule does. Build first with `node tools/build-solution.js`.
+- `-Device` / `--device` emulates the real device (mobile user agent, touch, pixel ratio, viewport), not just a narrow window. Tours can `tap:`, `taptext:`, `tapxy:` and `swipe:`. On narrow screens the suite opens the site map from the menu button and opens records from the list cards.
 - The tours contain record ids from a test org; replace them with records of yours.
 - The tools sign in with a cached credential (`~/.dataverse/ifd.cred`, an `Export-Clixml`'d PSCredential) and need Playwright (`-PlaywrightPath`).
 

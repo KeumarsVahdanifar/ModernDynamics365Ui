@@ -1,0 +1,19 @@
+# Phone layout walk (read-only): home, site map, list, a record, scrolled record, our tools.
+eval:evals/mobile.js
+shot:p01-home
+tap:[data-id="navbutton"]
+wait:1500
+eval:evals/mobile.js
+shot:p02-sitemap
+goto:pagetype=entitylist&etn=new_nurse
+wait:3000
+eval:evals/mobile.js
+shot:p03-list
+js:Xrm.WebApi.retrieveMultipleRecords('new_nurse','?$select=new_nurseid&$top=1').then(function(r){Xrm.Navigation.openForm({entityName:'new_nurse',entityId:r.entities[0].new_nurseid})})
+wait:9000
+nosave
+eval:evals/mobile.js
+shot:p04-form
+swipe:200,600,0,-400
+eval:evals/mobile.js
+shot:p05-form-scrolled

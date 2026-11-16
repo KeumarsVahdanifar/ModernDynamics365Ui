@@ -5,6 +5,7 @@
  *
  *   node uitest-apps.js --mode modern|solution|stock [--theme light|dark] [--rtl] --out <dir>
  *                       [--apps all|<id>,<id>] [--entries 6] [--records 3] [--width 1600 --height 1000]
+ *                       [--device phone|iphone|tablet|...] (see lib.deviceOptions)
  * Writes <out>/results.json (+ PNGs). tools/uitest-report.js turns several runs into report.html.
  * Env: DVXRM_URL, DVXRM_USER, DVXRM_PASS (Test-ModernUi.ps1 sets them).
  */
@@ -19,7 +20,8 @@ const flag = (k) => argv.includes('--' + k);
 const mode = arg('mode', 'modern');
 const theme = arg('theme', 'light');
 const rtl = flag('rtl');
-const out = path.resolve(arg('out', path.join(__dirname, 'uitest-out', mode + '-' + theme + (rtl ? '-rtl' : ''))));
+const device = arg('device', '');
+const out = path.resolve(arg('out', path.join(__dirname, 'uitest-out', mode + '-' + theme + (rtl ? '-rtl' : '') + (device ? '-' + device : ''))));
 const maxEntries = +arg('entries', 6);
 const maxRecords = +arg('records', 3);
 fs.mkdirSync(out, { recursive: true });
@@ -47,9 +49,9 @@ async function settle(page, ms) {
 (async () => {
     const base = process.env.DVXRM_URL;
     const first = (arg('apps', 'all') !== 'all') ? arg('apps').split(',')[0] : '';
-    const s = await lib.open({ base, app: first, off: mode === 'stock', solution: mode === 'solution', theme, rtl, width: +arg('width', 1600), height: +arg('height', 1000), headed: flag('headed') });
+    const s = await lib.open({ base, app: first, off: mode === 'stock', solution: mode === 'solution', theme, rtl, device, width: device ? +arg('width', 0) : +arg('width', 1600), height: +arg('height', 1000), headed: flag('headed') });
     const { page, log } = s;
-    const results = { mode, theme, rtl, started: new Date().toISOString(), pages: [] };
+    const results = { mode, theme, rtl, device, started: new Date().toISOString(), pages: [] };
     const save = () => fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 1));
 
     let apps = await page.evaluate(async () => {
@@ -85,28 +87,41 @@ async function settle(page, ms) {
             await settle(page, 25000);
             await record(app, ai, '00-home', 'home');
 
-            const entries = await page.evaluate(() => Array.from(document.querySelectorAll('li[data-id^="sitemap-entity-"]'))
+            const readEntries = () => page.evaluate(() => Array.from(document.querySelectorAll('li[data-id^="sitemap-entity-"]'))
                 .map((li) => ({ id: li.getAttribute('data-id'), label: li.getAttribute('aria-label') || li.textContent.trim() }))
                 .filter((e) => !/Home_|Recent_|Pinned_/i.test(e.id)));
+            let entries = await readEntries();
+            if (!entries.length) {   // narrow screens: the site map is only rendered while it is open (menu button)
+                const nav = page.locator('[data-id="navbutton"]').first();
+                await nav.click({ timeout: 8000 }).catch(() => { }); await page.waitForTimeout(1200);
+                entries = await readEntries();
+                await nav.click({ timeout: 8000 }).catch(() => { }); await page.waitForTimeout(800);
+            }
             let opened = 0;
             for (let ei = 0; ei < Math.min(entries.length, maxEntries); ei++) {
                 const e = entries[ei];
                 try {
-                    await page.locator('li[data-id="' + e.id + '"]').first().click({ timeout: 10000 });
+                    const li = page.locator('li[data-id="' + e.id + '"]').first();
+                    // narrow screens: the site map opens over the page from the menu button
+                    if (!await li.isVisible().catch(() => false)) { await page.locator('[data-id="navbutton"]').first().click({ timeout: 8000 }).catch(() => { }); await page.waitForTimeout(900); }
+                    await li.click({ timeout: 10000 });
                     await settle(page);
                     const r = await record(app, ai, String(ei + 1).padStart(2, '0') + '-' + slug(e.label), 'entry');
                     if (r.info && r.info.page === 'entitylist' && r.info.rows > 1 && opened < maxRecords) {
                         const before = page.url();
                         const link = page.locator('[data-id="cell-0-2"] a').first();
+                        const card = page.locator('li[data-id^="entity_control-ListItem_"] [data-id^="entity_control-ListItemContainer_"]').first();
                         if (await link.count()) await link.click({ timeout: 8000 }).catch(() => { });
-                        else await page.locator('[data-id="cell-0-2"]').first().dblclick({ timeout: 8000 }).catch(() => { });
+                        else if (await page.locator('[data-id="cell-0-2"]').count()) await page.locator('[data-id="cell-0-2"]').first().dblclick({ timeout: 8000 }).catch(() => { });
+                        else if (await card.count()) await card.click({ timeout: 8000 }).catch(() => { });   // narrow screens: cards
                         await page.waitForTimeout(1500);
                         if (page.url() !== before && /entityrecord/.test(page.url())) {
                             await page.waitForFunction(() => window.Xrm && window.Xrm.Page && window.Xrm.Page.data, null, { timeout: 15000 }).catch(() => { });
                             await lib.blockSave(page);
                             await settle(page);
                             await record(app, ai, String(ei + 1).padStart(2, '0') + '-' + slug(e.label) + '-form', 'form');
-                            await page.mouse.move(800, 600); await page.mouse.wheel(0, 700); await page.waitForTimeout(1500);
+                            const vp = page.viewportSize() || { width: 1600, height: 1000 };
+                            await page.mouse.move(Math.round(vp.width * 0.6), Math.round(vp.height * 0.6)); await page.mouse.wheel(0, 700); await page.waitForTimeout(1500);
                             await record(app, ai, String(ei + 1).padStart(2, '0') + '-' + slug(e.label) + '-form-scrolled', 'form-scrolled');
                             opened++;
                         }

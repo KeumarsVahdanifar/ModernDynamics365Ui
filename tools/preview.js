@@ -14,9 +14,12 @@
  *        [--solution]       solution install instead of the main.htm line: serves dist/webresources and runs
  *                           loader.js in the top bar's ribbon frame like the button's enable rule does
  *        [--rtl]            emulate a Persian (1065) user: the client renders right-to-left
+ *        [--device phone|iphone|iphone-se|phone-landscape|tablet|tablet-landscape|ipad|<Playwright device>]
+ *                           real phone/tablet emulation (mobile user agent, touch, pixel ratio, viewport)
  *        [--width 1600 --height 1000] [--headed] [--keep-open] [--prefix name-]
  *
  * Steps:  goto:<query after appid>  goapp:<appid>|<query>  click:<css>  dblclick:<css>  clicktext:<text>
+ *         tap:<css>  taptext:<text>  tapxy:<x>,<y> (touch)  swipe:<x>,<y>,<dx>,<dy> (touch drag)
  *         hover:<css>  wait:<ms>  key:<combo>  type:<text>  wheel:<x>,<y>,<dy>  size:<w>x<h>
  *         theme:<light|dark>  nosave (blocks saving on the current form)  shot:<name>  fullshot:<name>
  *         check:<name> (layout check: truncated / clipped / overlapping elements)
@@ -88,9 +91,12 @@ function layoutCheck() {
 
 (async () => {
     const browser = await chromium.launch({ channel: arg('channel', 'chrome'), headless: !flag('headed') });
+    const device = arg('device', '');
+    const dev = require('./lib').deviceOptions(device);
     const ctx = await browser.newContext({
+        ...dev,
         httpCredentials: { username: process.env.DVXRM_USER, password: process.env.DVXRM_PASS },
-        viewport: { width: +arg('width', 1600), height: +arg('height', 1000) },
+        viewport: device && !arg('width', '') ? dev.viewport : { width: +arg('width', 1600), height: +arg('height', 1000) },
         ignoreHTTPSErrors: true,
         serviceWorkers: rtl ? 'block' : 'allow',
         colorScheme: theme === 'dark' ? 'dark' : 'light'
@@ -177,6 +183,18 @@ function layoutCheck() {
             else if (op === 'gourl') { await page.goto(base + '/' + val, { waitUntil: 'domcontentloaded', timeout: 90000 }); await page.waitForTimeout(9000); }
             else if (op === 'click') { await page.locator(val).first().click({ timeout: 12000 }); await page.waitForTimeout(2500); }
             else if (op === 'dblclick') { await page.locator(val).first().dblclick({ timeout: 12000 }); await page.waitForTimeout(3000); }
+            else if (op === 'tap') { await page.locator(val).first().tap({ timeout: 12000 }); await page.waitForTimeout(2500); }
+            else if (op === 'tapxy') { const [x, y] = val.split(',').map(Number); await page.touchscreen.tap(x, y); await page.waitForTimeout(1500); }
+            else if (op === 'taptext') { await page.getByText(val, { exact: true }).first().tap({ timeout: 12000 }); await page.waitForTimeout(2500); }
+            else if (op === 'swipe') {
+                const [x, y, dx, dy] = val.split(',').map(Number);
+                const cdp = await page.context().newCDPSession(page);
+                const pt = (px, py) => [{ x: px, y: py }];
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x, y) });
+                for (let k = 1; k <= 8; k++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x + dx * k / 8, y + dy * k / 8) }); await page.waitForTimeout(16); }
+                await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+                await page.waitForTimeout(1200);
+            }
             else if (op === 'clicktext') { await page.getByText(val, { exact: true }).first().click({ timeout: 12000 }); await page.waitForTimeout(2500); }
             else if (op === 'js') { await page.evaluate(val).catch((e) => log.errors.push('js: ' + String(e).split(/\r?\n/)[0].slice(0, 160))); await page.waitForTimeout(2200); }
             else if (op === 'waitfor') { await page.waitForSelector(val, { timeout: 25000 }).catch(() => { }); await page.waitForTimeout(1500); }
