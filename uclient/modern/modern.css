@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.2.0)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.2.1)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -278,12 +278,15 @@
 .m-on #siteMapPanelBodyDiv::-webkit-scrollbar { width: 0; height: 0; }
 .m-on #siteMapPanelBodyDiv { scrollbar-width: none; }
 
-/* the page: a rounded panel floating in the chrome */
+/* the page: a rounded panel floating in the chrome.
+ * The client gives #mainContent the full height of its row; the bottom gap must come out of that height,
+ * otherwise the row overflows by the gap and the client scrolls it (record set navigator: page jumps up). */
 .m-on #mainContent {
   margin-block-end: var(--m-gap) !important; margin-inline-end: var(--m-gap) !important; margin-inline-start: 2px !important;
+  height: calc(100% - var(--m-gap)) !important;
   border-radius: var(--m-radius-panel) !important; overflow: hidden !important; background: var(--m-panel) !important; box-shadow: var(--m-shadow-panel) !important;
 }
-.m-on[data-m-layout="flat"] #mainContent { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; border-inline-start: 1px solid var(--m-panel-border) !important; }
+.m-on[data-m-layout="flat"] #mainContent { margin: 0 !important; height: 100% !important; border-radius: 0 !important; box-shadow: none !important; border: 0 !important; border-inline-start: 1px solid var(--m-panel-border) !important; }
 
 /* ============================================================================ 6. Command bars */
 .m-on ul[data-id="CommandBar"] > li { background: transparent !important; }
@@ -650,11 +653,11 @@ html.m-theming *, html.m-theming *::before, html.m-theming *::after { transition
 .m-on[data-m-density="compact"] :not([data-id="topBar"]) ul[data-id="CommandBar"] > li > button { height: 30px !important; }
 @media (max-width: 1100px) { .m-on { --m-gap: 6px; --m-radius-panel: calc(12px * var(--m-rs)); } }
 @media (max-width: 767px) {
-  .m-on #mainContent { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  .m-on #mainContent { margin: 0 !important; height: 100% !important; border-radius: 0 !important; box-shadow: none !important; }
   .m-on [data-id="form-header"] { padding: 12px 14px 4px !important; }
   .m-on ul[role="tablist"] { padding: 4px 10px 8px !important; }
 }
 .m-on[data-m-motion="full"] [data-id="editFormRoot"], .m-on[data-m-motion="full"] [data-id^="dataSetRoot_0"], .m-on[data-m-motion="full"] #DashboardView { animation: m-enter 260ms var(--m-ease) backwards; }
 @keyframes m-enter { from { opacity: 0; transform: translateY(6px); } }
 .m-on[data-m-motion="reduced"] *, .m-on[data-m-motion="reduced"] *::before, .m-on[data-m-motion="reduced"] *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
-@media print { .m-tools, .m-scrim, .m-pop { display: none !important; } .m-on #mainContent { margin: 0 !important; box-shadow: none !important; } }
+@media print { .m-tools, .m-scrim, .m-pop { display: none !important; } .m-on #mainContent { margin: 0 !important; height: 100% !important; box-shadow: none !important; } }

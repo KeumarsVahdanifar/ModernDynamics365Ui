@@ -1,0 +1,24 @@
+# Record set navigator next to Save: open it, move to another record from it, close it; measure each time.
+goto:pagetype=entitylist&etn=new_nurse
+wait:5000
+dblclick:.wj-row:nth-child(2) [role="gridcell"]:nth-child(3)
+wait:9000
+nosave
+eval:evals/geom.js
+eval:evals/formbar.js
+click:[id^="collapseExpandBtn"]:visible
+wait:4000
+eval:evals/geom.js
+eval:evals/formbar.js
+shot:n2-open
+clicktext:آرزو رضایی
+wait:8000
+nosave
+eval:evals/geom.js
+eval:evals/formbar.js
+shot:n3-other-record
+click:[id^="collapseExpandBtn"]:visible
+wait:4000
+eval:evals/geom.js
+eval:evals/formbar.js
+shot:n4-closed

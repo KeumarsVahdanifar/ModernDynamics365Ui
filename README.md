@@ -36,7 +36,7 @@ Contents (publisher `ModernUI`, prefix `mui`):
 
 ### Install the solution
 
-1. **Settings → Solutions → Import** → `dist/ModernUI_1_2_0_0_managed.zip`.
+1. **Settings → Solutions → Import** → `dist/ModernUI_<version>_managed.zip` (for example `ModernUI_1_2_1_0_managed.zip`).
 2. Wait a minute or two, then refresh the app with Ctrl+F5. If the new look doesn't appear, run **Publish All Customizations** once.
 
 Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is added next to the organisation's existing ones. It loads Modern UI on every page, shows only for users who chose the classic look, and turns it back on when clicked. Check it yourself with `.\tools\Preview-ModernUi.ps1 -AppId <id> -Off -Steps "@tools\tours\installed.txt"` (`-Off` = nothing injected, only what the org serves).
@@ -45,7 +45,7 @@ Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is 
 - **Change the settings** in CRM: open the web resource `mui_/modernui/modern.config.js` (Settings → Customizations → Customize the System → Web Resources), edit, save, publish. Your edit sits on top of the managed solution, so later upgrades keep it. Or keep one settings file per brand and build with `node tools/build-solution.js --config brands/contoso.config.js`.
 - **Upgrade:** import the newer managed zip (raise `--version` when you build one yourself).
 - **Remove:** delete the solution. The button and the web resources go with it and every user gets the stock look back.
-- **Why managed:** a managed solution's top-bar button is merged with the organisation's own ribbon customisations. `ModernUI_1_2_0_0.zip` (unmanaged) is the editable source: importing an unmanaged application ribbon **replaces** the org's existing unmanaged top-bar customisations, so only import it into an org that has none.
+- **Why managed:** a managed solution's top-bar button is merged with the organisation's own ribbon customisations. `ModernUI_<version>.zip` (unmanaged) is the editable source: importing an unmanaged application ribbon **replaces** the org's existing unmanaged top-bar customisations, so only import it into an org that has none.
 
 ### Install the server file
 

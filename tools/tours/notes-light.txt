@@ -1,0 +1,17 @@
+# Form notifications in light mode + tab title (read-only).
+eval:evals/brand.js
+goto:pagetype=entitylist&etn=new_nurse
+wait:5000
+dblclick:.wj-row:nth-child(2) [role="gridcell"]:nth-child(3)
+wait:9000
+nosave
+js:Xrm.Page.ui.setFormNotification('پرستار وضعیت ندارد - info test', 'INFO', 'mui-t2')
+wait:1500
+eval:evals/notedom.js
+shot:l1-info
+js:Xrm.Page.ui.clearFormNotification('mui-t2'); Xrm.Page.ui.setFormNotification('خطای آزمایشی - error test', 'ERROR', 'mui-t3')
+wait:1500
+eval:evals/notedom.js
+shot:l2-error
+js:Xrm.Page.ui.clearFormNotification('mui-t3')
+eval:evals/brand.js

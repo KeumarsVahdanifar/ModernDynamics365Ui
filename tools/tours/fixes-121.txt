@@ -1,0 +1,24 @@
+# 1.2.1 on the real org (run with --off): nurse notice in dark mode, record set navigator, tab title. Read-only.
+eval:evals/installed.js
+goto:pagetype=entitylist&etn=new_nurse
+wait:5000
+dblclick:.wj-row:nth-child(2) [role="gridcell"]:nth-child(3)
+wait:9000
+nosave
+eval:evals/geom.js
+eval:evals/formbar.js
+click:[id^="collapseExpandBtn"]:visible
+wait:4000
+eval:evals/geom.js
+clicktext:آرزو رضایی
+wait:8000
+nosave
+eval:evals/geom.js
+eval:evals/notedom.js
+shot:v1-open-other-record
+click:[id^="collapseExpandBtn"]:visible
+wait:4000
+eval:evals/geom.js
+eval:evals/formbar.js
+eval:evals/brand.js
+shot:v2-closed

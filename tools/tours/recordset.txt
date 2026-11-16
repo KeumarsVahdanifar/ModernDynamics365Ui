@@ -1,0 +1,28 @@
+# Nurses app: form notifications (dark) + the record set navigator next to Save. Read-only:
+# notifications are client-side only, the form gets a save blocker.
+goto:pagetype=entitylist&etn=new_nurse
+wait:2000
+dblclick:.wj-row:nth-child(2) [role="gridcell"]:nth-child(3)
+wait:9000
+nosave
+js:Xrm.Page.ui.setFormNotification('پرستار وضعیت ندارد؛ فرایند او هنوز شروع نشده است - info test', 'INFO', 'mui-t2')
+wait:1500
+eval:evals/notedom.js
+shot:r03-info
+js:Xrm.Page.ui.clearFormNotification('mui-t2'); Xrm.Page.ui.setFormNotification('هشدار آزمایشی - warning test', 'WARNING', 'mui-t1')
+wait:1500
+eval:evals/notedom.js
+js:Xrm.Page.ui.clearFormNotification('mui-t1'); Xrm.Page.ui.setFormNotification('خطای آزمایشی - error test', 'ERROR', 'mui-t3')
+wait:1500
+eval:evals/notedom.js
+shot:r04-error
+js:Xrm.Page.ui.clearFormNotification('mui-t3')
+wait:1500
+click:[id^="collapseExpandBtn"]:visible
+wait:3500
+eval:evals/formbar.js
+shot:r05-recordset-open
+click:[id^="collapseExpandBtn"]:visible
+wait:3500
+eval:evals/formbar.js
+shot:r06-recordset-closed

@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.2.0
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.2.1
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.2.0';
+    var VERSION = '1.2.1';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -327,6 +327,12 @@
             if (kind === 'ol') return 'focus';
         }
         if ((hue < 14 || hue > 346) && S > 0.45 && L > 0.25 && L < 0.62 && a === 1 && (kind === 'fg' || kind === 'bd')) return 'danger';
+        // semantic tints (message bars, form notifications, badges): pale amber / green / pink backgrounds and their text
+        if (a === 1 && S > 0.35) {
+            var warm = hue >= 30 && hue <= 70, green = hue >= 80 && hue <= 165, red = hue < 14 || hue > 340;
+            if (kind === 'bg' && L >= 0.82) { if (warm) return 'warning-soft'; if (green) return 'success-soft'; if (red) return 'danger-soft'; }
+            if ((kind === 'fg' || kind === 'bd') && L > 0.2 && L < 0.6) { if (warm) return 'warning'; if (green) return 'success'; }
+        }
         return null;
     }
     function mapValue(kind, v) {
@@ -1030,8 +1036,13 @@
         nudgeLayout();
         emit('ready', ctx);
         if (CONFIG.brand.pageTitleSuffix) {
+            // ' · ' is added unless the suffix starts with its own separator; applied now and after every title change
+            var suffix = String(CONFIG.brand.pageTitleSuffix);
+            if (!/^[\s\-–—·|:•,]/.test(suffix)) suffix = ' · ' + suffix;
+            var fixTitle = function () { var cur = D.title || ''; if (cur && cur.slice(-suffix.length) !== suffix) D.title = cur + suffix; };
+            fixTitle();
             var titleEl = D.querySelector('title');
-            if (titleEl) new MutationObserver(function () { if (D.title.indexOf(CONFIG.brand.pageTitleSuffix) < 0) D.title = D.title + CONFIG.brand.pageTitleSuffix; }).observe(titleEl, { childList: true });
+            if (titleEl) new MutationObserver(fixTitle).observe(titleEl, { childList: true, characterData: true, subtree: true });
         }
     }
     var started = Date.now();
