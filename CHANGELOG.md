@@ -8,6 +8,10 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.4.3
+
+- Classic lookup dialog: the search button sits inside the search box, at its end.
+
 ## 1.4.2
 
 - Classic lookup dialog: the footer buttons sit off the bottom edge, and the search button next to the search box is a full-size icon.

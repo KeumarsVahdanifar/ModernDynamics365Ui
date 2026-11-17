@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.4.2)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.4.3)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -842,3 +842,9 @@ html.m-theming *, html.m-theming *::before, html.m-theming *::after { transition
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .m-classic-lookup #crmGrid_findCriteriaButton:hover::after { background: var(--m-accent); }
 @media (max-width: 599px) { .m-classic-lookup #crmDialogFooter { padding: 0 12px 6px !important; } }
+/* 1.4.3: the search button sits inside the search box, at its end */
+.m-classic-lookup #crmGrid_quickFindContainer td { vertical-align: middle !important; border: 0 !important; background: transparent !important; padding: 0 !important; }
+.m-classic-lookup #crmGrid_findCriteria { width: 100% !important; box-sizing: border-box !important; padding-inline-end: 40px !important; }
+.m-classic-lookup #crmGrid_findCriteriaButton { position: relative; z-index: 1; margin-inline-start: -38px !important; width: 32px !important; height: 30px !important; border-radius: 6px !important; background: transparent !important; }
+.m-classic-lookup #crmGrid_findCriteriaButton:hover { background: var(--m-hover) !important; }
+.m-classic-lookup #crmGrid_findCriteriaButton::after { width: 18px; height: 18px; }
