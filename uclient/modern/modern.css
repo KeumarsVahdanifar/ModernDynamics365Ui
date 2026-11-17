@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.4.1)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.4.2)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -830,3 +830,15 @@ html.m-theming *, html.m-theming *::before, html.m-theming *::after { transition
   .m-classic-lookup #DlgHdContainer { padding-inline-start: 16px !important; }
   .m-classic-lookup :is(#searchArea, #tblFind) { margin-inline: -14px !important; }
 }
+/* 1.4.2: footer buttons off the bottom edge; a full-size search button next to the search box */
+.m-classic-lookup #DlgHdBodyContainer { bottom: 68px !important; }
+.m-classic-lookup #crmDialogFooter { height: 68px !important; display: flex !important; align-items: center; padding: 0 26px 6px !important; box-sizing: border-box; }
+.m-classic-lookup #crmDialogFooter > * { float: none !important; margin: 0 !important; }
+.m-classic-lookup #crmDialogFooter .ms-crm-RefreshDialog-Footer-Right { display: flex !important; gap: 8px; margin-inline-start: auto !important; }
+.m-classic-lookup #crmGrid_findCriteriaImg { display: none !important; }
+.m-classic-lookup #crmGrid_findCriteriaButton { display: inline-grid !important; place-items: center; width: 34px !important; height: 34px !important; vertical-align: middle; }
+.m-classic-lookup #crmGrid_findCriteriaButton::after { content: ""; width: 20px; height: 20px; background: var(--m-text-2);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.6-3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.m-classic-lookup #crmGrid_findCriteriaButton:hover::after { background: var(--m-accent); }
+@media (max-width: 599px) { .m-classic-lookup #crmDialogFooter { padding: 0 12px 6px !important; } }
