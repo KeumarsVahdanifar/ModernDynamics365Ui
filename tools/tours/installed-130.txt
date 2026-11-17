@@ -1,0 +1,9 @@
+# Installed on the real org (run with --off): version, top bar, desktop form. Read-only.
+eval:evals/installed.js
+eval:evals/mobile.js
+shot:d01-home
+goto:pagetype=entityrecord&etn=new_nurse&id=b3cb27bb-9cf1-ea11-82fe-0050568bbdc0
+wait:3000
+nosave
+eval:evals/mobile.js
+shot:d02-form

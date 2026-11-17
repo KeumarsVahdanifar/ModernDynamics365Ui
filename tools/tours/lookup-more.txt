@@ -1,0 +1,26 @@
+# "Look up more records" on a lookup (read-only: the form never saves). Adds a PreSearch filter like a form script would,
+# opens the dropdown, the classic dialog, picks the first row, then Remove Value and Cancel.
+goto:pagetype=entityrecord&etn=new_nurse&id=b3cb27bb-9cf1-ea11-82fe-0050568bbdc0
+wait:4000
+nosave
+js:Xrm.Utility.getEntityMetadata('new_generalaccount',[]).then(function(m){var c=Xrm.Page.getControl('op_nursingcenter');c.addPreSearch(function(){c.addCustomFilter('<filter type="and"><condition attribute="'+m.PrimaryNameAttribute+'" operator="like" value="%بیمارستان%"/></filter>','new_generalaccount');});})
+wait:1500
+click:input[data-id="op_nursingcenter.fieldControl-LookupResultsDropdown_op_nursingcenter_textInputBox_with_filter_new"]
+wait:3000
+shot:l1-dropdown
+eval:evals/lkcheck.js
+click:.m-lk-more
+wait:7000
+shot:l2-classic
+eval:evals/lkcheck.js
+js:document.querySelector('.m-lk-frame').contentDocument.getElementById('butBegin').click()
+wait:2500
+shot:l3-picked
+eval:evals/lkcheck.js
+click:input[data-id="op_nursingcenter.fieldControl-LookupResultsDropdown_op_nursingcenter_textInputBox_with_filter_new"]
+wait:2500
+click:.m-lk-more
+wait:6000
+js:document.querySelector('.m-lk-frame').contentDocument.getElementById('btnRemoveValue').click()
+wait:2500
+eval:evals/lkcheck.js

@@ -4,6 +4,13 @@ A modern look for every model-driven app on Dynamics 365 CE 9.1 on-premises. It 
 
 Built and tested on Unified Interface `1.4.9331-v91onpremise` (CRM 9.1.34.5). Nothing in it is specific to one organisation: brand, colours, which orgs and apps get it, and what users may change all live in one settings file.
 
+**Downloads:** the [Releases](../../releases) page has every version:
+- `ModernUI_<version>_managed.zip` is the solution to import;
+- `ModernUI_<version>.zip` is the unmanaged solution;
+- `ModernUI-<version>.zip` is the full package.
+
+`dist/` holds the latest release. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 ## Two ways to install
 
 | | **Solution (recommended)** | Server file |
@@ -36,7 +43,7 @@ Contents (publisher `ModernUI`, prefix `mui`):
 
 ### Install the solution
 
-1. **Settings → Solutions → Import** → `dist/ModernUI_<version>_managed.zip` (for example `ModernUI_1_3_0_0_managed.zip`).
+1. **Settings → Solutions → Import** → `dist/ModernUI_<version>_managed.zip` (for example `ModernUI_1_4_0_0_managed.zip`).
 2. Wait a minute or two, then refresh the app with Ctrl+F5. If the new look doesn't appear, run **Publish All Customizations** once.
 
 Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is added next to the organisation's existing ones. It loads Modern UI on every page, shows only for users who chose the classic look, and turns it back on when clicked. Check it yourself with `.\tools\Preview-ModernUi.ps1 -AppId <id> -Off -Steps "@tools\tours\installed.txt"` (`-Off` = nothing injected, only what the org serves).
@@ -92,6 +99,12 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 - **Accent per user and per app.** Eight presets (add your own), and `apps` gives each app its own colour.
 - **Appearance panel (theme designer).** Theme, accent, density, layout, font, motion, dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
 - **Command palette (Ctrl+K / Ctrl+Shift+P).** Recent records, every site-map entry of the app, live record search in the current table (Web API), actions (new, refresh, home, back, advanced find, settings, theme, density, accent, dark embedded pages).
+- **Look up more records.** Every lookup's dropdown ends with *Look up more records*. It opens the classic lookup dialog (Look for, Look in, Search, Show Only My Records, the view's columns, paging, New, Add, Cancel, Remove Value) in a modal, restyled with the theme, dark mode included.
+  - The dialog gets the field's tables, its default view, the text typed so far, and single or multiple selection (activity party fields).
+  - It also gets the form's own custom filters. Form scripts add these in the field's PreSearch event, and they apply in the dialog as they do in the dropdown.
+  - Add fills the field and fires its OnChange, Remove Value clears it, Cancel leaves it as it was.
+  - New opens the table's quick create form and fills the field with the saved record. Tables without quick create open a new window, as classic did.
+  - Turn it off with `features.lookupMore: false`. Scripts can open it too: `ModernUI.openLookup('<control name>')`.
 - **Other.** `/` focuses the grid search box, page-enter motion (honours *reduce motion*), comfortable and compact density, thin scrollbars, self-hosted fonts (no outside CDN), English and Persian texts, right-to-left aware.
 - **Phones and tablets, nothing left out.** Tested with real device emulation (mobile browser, touch, pixel ratio) on phones from 320 px wide, landscape phones, tablets in both orientations, light and dark, left-to-right and right-to-left. This client build keeps its desktop layout and narrows it (form factor 1); Modern UI follows it:
   - **Top bar:** search, theme and Appearance stay on screen next to the client's own icons, in room reserved inside the top bar. The client lays its own items out around them; a long app name shortens with an ellipsis. On a narrow top bar there is one search button: the palette also opens the client's search page (*Search records*, and *Search all records for …* while typing). Phones show the logo without the brand name. Under 400 px the theme switch moves into Appearance, which has it.
@@ -140,7 +153,7 @@ extensions: [{
 }]
 ```
 
-- **Runtime API:** `ModernUI.setTheme('dark')`, `setAccent('teal')`, `setDensity('compact')`, `setPref('forceDark', 'on')`, `openPalette()`, `openAppearance()`, `register({...})`, `addCommand({ title, icon, run })`, `on('page' | 'theme' | 'ready', fn)`, `tokens()`, `relayout()`, `enable()` / `disable()`.
+- **Runtime API:** `ModernUI.setTheme('dark')`, `setAccent('teal')`, `setDensity('compact')`, `setPref('forceDark', 'on')`, `openPalette()`, `openAppearance()`, `openLookup('<control>')`, `register({...})`, `addCommand({ title, icon, run })`, `on('page' | 'theme' | 'ready', fn)`, `tokens()`, `relayout()`, `enable()` / `disable()`.
 - **Your HTML web resources** keep their own styles. To make one match the app, add:
   `if (parent.ModernUI && parent.ModernUI.adoptInto) parent.ModernUI.adoptInto(document);`
   It gives the page the tokens (`var(--m-accent)` …), the fonts and the current theme, and follows theme switches.

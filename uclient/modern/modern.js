@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.3.0
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.4.0
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.3.0';
+    var VERSION = '1.4.0';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -44,7 +44,7 @@
         apps: {},
         userCanChange: { theme: true, accent: true, density: true, layout: true, font: true, motion: true, forceDark: true, language: true, classic: true },
         language: 'auto', strings: {},
-        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true },
+        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true },
         themeFrames: ['#AppLandingPage'],
         extensions: []
     };
@@ -131,7 +131,7 @@
             embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
             langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
-            close: 'Close', searchRecords: 'Search records'
+            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records'
         },
         fa: {
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
@@ -144,7 +144,7 @@
             embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
             language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
             langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم',
-            close: 'بستن', searchRecords: 'جستجوی رکوردها'
+            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر'
         }
     };
     function uiLangId() {
@@ -1010,6 +1010,174 @@
     }
 
     /* =============================================================================================
+     * 15b. Lookups: "Look up more records" - the classic lookup dialog (/_controls/lookup/lookupinfo.aspx:
+     *      Look for, Look in, Search, the view's columns, paging, New, Add, Cancel, Remove Value) in a themed
+     *      modal. It gets the field's tables, default view, typed text and the form's custom filters, and
+     *      what the user picks is written to the field like a pick from the dropdown.
+     * ============================================================================================= */
+    var LK = { filters: {}, patched: false, modal: null };
+    // Form scripts add custom filters from the lookup's PreSearch event; remember the latest burst per control.
+    function patchLookupProto(name) {
+        if (LK.patched || !CONFIG.features.lookupMore) return;
+        var x = xrm(), c = null;
+        try { c = x && x.Page && x.Page.getControl ? x.Page.getControl(name) : null; } catch (e) { return; }
+        if (!c) return;
+        var proto = Object.getPrototypeOf(c);
+        LK.patched = true;
+        if (!proto || proto.__mPatched || typeof proto.addCustomFilter !== 'function') return;
+        var orig = proto.addCustomFilter;
+        proto.addCustomFilter = function (filter, etn) {
+            try {
+                var n = this.getName(), now = Date.now(), r = LK.filters[n];
+                if (!r || now - r.t > 1500) r = LK.filters[n] = { t: now, list: [] };
+                r.t = now;
+                if (!r.list.some(function (f) { return f.filter === filter && f.etn === (etn || ''); })) r.list.push({ filter: String(filter || ''), etn: etn || '' });
+            } catch (e) { }
+            return orig.apply(this, arguments);
+        };
+        proto.__mPatched = true;
+    }
+    function lookupInput(name) { return D.querySelector('input[data-id^="' + name + '.fieldControl-LookupResultsDropdown_"]'); }
+    function lookupOnMainForm(name) {   // never the quick create panel or a dialog: Xrm.Page is the main form
+        var i = lookupInput(name);
+        return !!(i && i.closest('#mainContent') && !i.closest('[id^="quickCreate"], [role="dialog"]'));
+    }
+    // the dropdown is drawn in a flyout outside the field; its button row ends with ours
+    function decorateLookupFlyouts() {
+        if (!CONFIG.features.lookupMore) return;
+        D.querySelectorAll('ul[data-id*=".fieldControl-LookupResultsDropdown_"][data-id$="_buttonPanelList"]').forEach(function (ul) {
+            var host = ul.parentNode;
+            if (!host || host.querySelector('.m-lk-more')) return;
+            var name = ul.getAttribute('data-id').split('.fieldControl-')[0];
+            if (!lookupOnMainForm(name)) return;
+            patchLookupProto(name);   // only now: the form is loaded and the user is in a lookup (never touch Xrm.Page while a form starts)
+            var b = el('button', { type: 'button', class: 'm-lk-more', html: icon('search') + '<span></span>' });
+            b.querySelector('span').textContent = t('lookupMore');
+            var stop = function (e) { e.preventDefault(); e.stopPropagation(); };   // keep the field focused (the flyout stays)
+            b.addEventListener('pointerdown', stop); b.addEventListener('mousedown', stop);
+            b.addEventListener('click', function (e) { stop(e); openLookupMore(name); });
+            host.appendChild(b);
+        });
+    }
+    function openLookupMore(name) {
+        var x = xrm(), c = null;
+        try { c = x.Page.getControl(name); } catch (e) { }
+        if (!c || !c.getAttribute || !c.getEntityTypes) return;
+        var attr = c.getAttribute(), types = c.getEntityTypes() || [];
+        if (!attr || !types.length) return;
+        var inp = lookupInput(name), search = inp ? inp.value.trim() : '';
+        if (/^[\s\-–—]*$/.test(search)) search = '';   // an empty field shows '---' as its value
+        var multi = false; try { multi = !!(attr.getIsPartyList && attr.getIsPartyList()); } catch (e) { }
+        var view = ''; try { view = c.getDefaultView() || ''; } catch (e) { }
+        // The form's PreSearch handlers only run when the field searches (not when it just lists recent records):
+        // press the field's own search button once, so they add their filters now, then open the dialog.
+        var rec = LK.filters[name], sb = D.querySelector('button[data-id^="' + name + '.fieldControl-LookupResultsDropdown_"][data-id$="_search"]');
+        if (sb && !(rec && Date.now() - rec.t < 2500) && !openLookupMore.searching) {
+            openLookupMore.searching = true;
+            try { sb.click(); } catch (e) { }
+            setTimeout(function () { openLookupMore.searching = false; openLookupMore2(); }, 400);
+        } else openLookupMore2();
+        function openLookupMore2() {
+        rec = LK.filters[name];
+        var filters = rec ? rec.list.slice() : [];
+        if (inp) { try { inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true })); } catch (e) { } }
+        Promise.all(types.map(function (etn) { return x.Utility.getEntityMetadata(etn, []).then(function (m) { return m; }, function () { return null; }); })).then(function (mds) {
+            var otcs = mds.map(function (m) { return m && m.ObjectTypeCode; }).filter(Boolean);
+            if (!otcs.length) return;
+            var q = 'LookupStyle=' + (multi ? 'multi' : 'single') + '&objecttypes=' + otcs.join(',') + '&DefaultType=' + otcs[0] +
+                '&browse=false&ShowNewButton=1&ShowPropButton=0&AllowFilterOff=1&DisableQuickFind=0&DisableViewPicker=0';
+            if (view) q += '&DefaultViewId=' + encodeURIComponent(view);
+            if (search) q += '&search=' + encodeURIComponent(search);
+            var cf = classicFilter({ filters: filters });
+            if (cf) q += '&customFilter=' + encodeURIComponent(cf.filters) + '&customFilterTypes=' + encodeURIComponent(cf.types);
+            showLookupModal({ name: name, url: '/' + P.org + '/_controls/lookup/lookupinfo.aspx?' + q, attr: attr, multi: multi, filters: filters, types: types, md: mds });
+        });
+        }
+    }
+    function showLookupModal(o) {
+        closeLookupModal();
+        var frame = el('iframe', { class: 'm-lk-frame', title: t('lookupMore'), src: o.url });
+        var close = el('button', { type: 'button', class: 'm-icon-btn m-lk-close', title: t('close'), 'aria-label': t('close'), html: icon('x') });
+        var panel = el('div', { class: 'm-lk', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('lookupMore') }, [frame, close]);
+        var scrim = el('div', { class: 'm-scrim m-lk-scrim is-open' }, [panel]);
+        var downOutside = false;
+        scrim.addEventListener('pointerdown', function (e) { downOutside = e.target === scrim; });
+        scrim.addEventListener('click', function (e) { if (e.target === scrim && downOutside) closeLookupModal(); });
+        close.addEventListener('click', function () { closeLookupModal(); });
+        scrim.setAttribute('dir', uiDir());
+        D.body.appendChild(scrim);
+        LK.modal = { scrim: scrim, frame: frame, o: o };
+        frame.addEventListener('load', function () { wireClassicLookup(frame, o); });
+    }
+    function closeLookupModal() {
+        if (!LK.modal) return;
+        var m = LK.modal; LK.modal = null;
+        try { m.scrim.parentNode.removeChild(m.scrim); } catch (e) { }
+        var i = lookupInput(m.o.name); if (i) try { i.focus(); } catch (e) { }
+    }
+    function wireClassicLookup(f, o) {
+        var w, d;
+        try { w = f.contentWindow; d = f.contentDocument; } catch (e) { return; }
+        if (!w || !d || !/lookupinfo\.aspx/i.test(w.location.pathname)) return;
+        d.documentElement.classList.add('m-classic-lookup');
+        themeFrame(f);
+        // the page reports through closeWindow(); take the result here instead of letting it close a window
+        w.executeDialogCloseCallback = function () { };
+        w.executeDialogCancelCallback = function () { };
+        w.closeWindow = function () { var v = w.returnValue; finishLookup(o, v); };
+        w.createNew = function () { lookupCreateNew(w, o); };
+        d.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeLookupModal(); } }, true);
+        // Remove Value: available whenever the field has a value (the page cannot know it here)
+        try { var rv = d.getElementById('btnRemoveValue'), cur = o.attr.getValue(); if (rv) rv.disabled = !(cur && cur.length); } catch (e) { }
+        setTimeout(function () { try { var s = d.getElementById('crmGrid_findCriteria'); if (s) { s.focus(); s.select(); } } catch (e) { } }, 60);
+    }
+    // the classic grid takes one fetch <filter>: several filters for the same table are and-ed (as PreSearch adds them)
+    // The classic lookup takes PreSearch filters as URL parameters: each <filter> URL-encoded and joined with '=',
+    // and one table name per filter joined with ',' (what its own inline lookup sends).
+    function classicFilter(o) {
+        var list = o.filters.filter(function (f) { return f.filter; });
+        if (!list.length) return null;
+        return { filters: list.map(function (f) { return encodeURIComponent(f.filter); }).join('='), types: list.map(function (f) { return f.etn || ''; }).join(',') };
+    }
+    function lookupItemsOf(v) {
+        var items = v && (v.items || (Array.isArray(v) ? v : null));
+        return (items || []).map(function (i) {
+            var id = String(i.id || '').replace(/[{}]/g, '').toLowerCase();
+            return id ? { id: '{' + id.toUpperCase() + '}', name: String(i.name || i.displayName || '').trim(), entityType: i.typename || i.entityType || '' } : null;
+        }).filter(Boolean);
+    }
+    function finishLookup(o, v) {
+        LK.last = v;
+        closeLookupModal();
+        if (v == null) return;                                   // Cancel
+        var picked = lookupItemsOf(v);
+        try {
+            if (!picked.length) o.attr.setValue(null);               // Remove Value
+            else if (o.multi) {
+                var cur = o.attr.getValue() || [];
+                picked.forEach(function (p) { if (!cur.some(function (c) { return String(c.id).replace(/[{}]/g, '').toLowerCase() === p.id.replace(/[{}]/g, '').toLowerCase(); })) cur.push(p); });
+                o.attr.setValue(cur);
+            } else o.attr.setValue([picked[0]]);
+            o.attr.fireOnChange();
+        } catch (e) { warn(e); }
+    }
+    // "New": the Unified Interface quick create when the table has one (the new record fills the field), else a new window
+    function lookupCreateNew(w, o) {
+        var x = xrm(), etn = '';
+        try { etn = w.$find('crmGrid').get_entityTypeName(); } catch (e) { }
+        if (!etn) etn = o.types[0];
+        var md = o.md.filter(function (m) { return m && m.LogicalName === etn; })[0];
+        if (md && md.IsQuickCreateEnabled) {
+            LK.modal.scrim.classList.add('is-away');
+            x.Navigation.openForm({ entityName: etn, useQuickCreateForm: true }).then(function (r) {
+                var refs = (r && r.savedEntityReference) || [];
+                if (refs.length) finishLookup(o, { items: refs.map(function (s) { return { id: s.id, name: s.name, typename: s.entityType || etn }; }) });
+                else if (LK.modal) LK.modal.scrim.classList.remove('is-away');
+            }, function () { if (LK.modal) LK.modal.scrim.classList.remove('is-away'); });
+        } else x.Navigation.openForm({ entityName: etn, openInNewWindow: true });
+    }
+
+    /* =============================================================================================
      * 16. Shell decorations - outside React's tree, so re-renders never drop them
      * ============================================================================================= */
     var ready = false;
@@ -1093,6 +1261,10 @@
         });
         if (W.ResizeObserver) { var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) new ResizeObserver(function () { layoutTools(); }).observe(tbEl); }
         setInterval(function () { layoutTools(); syncFrames(); }, 1200);
+        if (CONFIG.features.lookupMore && W.MutationObserver) {   // lookup dropdowns open in flyouts added to <body>
+            var lkQueued = false;
+            new MutationObserver(function () { if (lkQueued) return; lkQueued = true; requestAnimationFrame(function () { lkQueued = false; decorateLookupFlyouts(); }); }).observe(D.body, { childList: true, subtree: true });
+        }
         checkLocation();
         runExtensions();
         loadOrgTheme();
@@ -1127,7 +1299,7 @@
             if (pal && pal.scrim.classList.contains('is-open')) closePalette(); else openPalette();
             return;
         }
-        if (k === 'escape') closeAppearance();
+        if (k === 'escape') { closeAppearance(); closeLookupModal(); }
         if (CONFIG.features.slashToSearch && k === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e)) {
             var qf = D.querySelector('input[data-id^="quickFind_text"]');
             if (qf) { e.preventDefault(); qf.focus(); qf.select(); }
@@ -1146,7 +1318,8 @@
         openPalette: openPalette, openAppearance: openAppearance,
         tokens: tokens, adoptInto: adoptInto,
         disable: setClassic, enable: function () { store.del('off'); store.del('off', true); store.set('optin', '1'); location.reload(); },
-        rescan: rescanAll, relayout: function () { layoutTools(); nudgeLayout(); }
+        rescan: rescanAll, relayout: function () { layoutTools(); nudgeLayout(); },
+        openLookup: function (controlName) { openLookupMore(controlName); }, _lookup: LK
     };
     applyTheme();
     (CONFIG.extensions || []).forEach(register);

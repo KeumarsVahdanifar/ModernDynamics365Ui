@@ -102,7 +102,7 @@ function layoutCheck() {
         colorScheme: theme === 'dark' ? 'dark' : 'light'
     });
     const log = { errors: [], failed: [], shots: [], evals: {}, checks: {} };
-    ctx.on('weberror', (e) => log.errors.push('page error: ' + String(e.error()).slice(0, 300)));
+    ctx.on('weberror', (e) => { const er = e.error(); let where = ''; try { where = e.page() ? ' @' + e.page().url().slice(0, 120) : ''; } catch (x) { } log.errors.push('page error: ' + String((er && er.stack) || er).slice(0, 500) + where); });
     ctx.on('console', (m) => { if (m.type() === 'error' && /modern/i.test(m.text())) log.errors.push(m.text().slice(0, 300)); });
 
     const page = await ctx.newPage();

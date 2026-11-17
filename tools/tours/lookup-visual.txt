@@ -1,0 +1,26 @@
+# Visual pass (read-only): error dialog OK button, quick create Cancel, lookup dropdown entry, classic dialog, its New.
+goto:pagetype=entityrecord&etn=new_nurse&id=b3cb27bb-9cf1-ea11-82fe-0050568bbdc0
+waitfor:[data-id="header_title"]
+wait:6000
+nosave
+js:setTimeout(function(){Xrm.Navigation.openErrorDialog({message:'Sample error message'})},0)
+wait:2500
+shot:v1-error-dialog
+click:button[data-id="errorOkButton"]
+wait:1500
+click:button[data-id="quickCreateLauncher"]
+wait:1500
+click:button[data-id="quickCreateMenuButton_op_nurse_phonecall"]
+wait:8000
+shot:v2-quick-create
+click:[data-id="quickCreateCancelBtn"]
+wait:2500
+click:input[data-id="op_nursingcenter.fieldControl-LookupResultsDropdown_op_nursingcenter_textInputBox_with_filter_new"]
+wait:3000
+shot:v3-dropdown
+click:.m-lk-more
+wait:8000
+shot:v4-classic-dialog
+js:document.querySelector('.m-lk-frame').contentDocument.getElementById('btnNew').click()
+wait:6000
+shot:v5-new

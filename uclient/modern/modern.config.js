@@ -85,6 +85,7 @@ window.ModernUIConfig = {
         recentRecords: true,          // the palette remembers the records you opened (this browser)
         slashToSearch: true,          // "/" focuses the grid search box
         pageTransitions: true,        // soft fade when a page opens
+        lookupMore: true,             // "Look up more records" under every lookup's results: the classic lookup dialog, themed
         splash: true                  // branded loading screen (server-file install only)
     },
 
