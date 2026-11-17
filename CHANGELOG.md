@@ -8,6 +8,10 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.4.1
+
+- "Look up more records" sits a little higher in the dropdown (no longer against its bottom edge) with a larger search icon.
+
 ## 1.4.0
 
 - **Look up more records.** Every lookup's dropdown ends with *Look up more records*. It opens the classic lookup dialog in a themed modal (light, dark, phones): Look for, Look in, Search, Show Only My Records, the view's columns, paging, New, Add, Cancel, Remove Value.

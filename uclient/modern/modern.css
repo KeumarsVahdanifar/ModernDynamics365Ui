@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.4.0)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.4.1)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -759,9 +759,9 @@ html.m-theming *, html.m-theming *::before, html.m-theming *::after { transition
 /* ============================================================================ 21. Lookups: "Look up more records"
  * The entry at the bottom of every lookup dropdown opens the classic lookup dialog (lookupinfo.aspx) in a
  * themed modal. The page itself gets the tokens: html.m-on.m-frame.m-classic-lookup (modern.js themeFrame). */
-.m-lk-more { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; padding: 0 14px; margin: 0; border: 0; border-top: 1px solid var(--m-divider); background: var(--m-surface); color: var(--m-link); font: 600 13px/1.2 var(--m-font); cursor: pointer; text-align: start; transition: background-color var(--m-dur) var(--m-ease); }
+.m-lk-more { display: flex; align-items: center; gap: 10px; width: calc(100% - 12px); min-height: 40px; padding: 0 12px; margin: 2px 6px 8px; border-radius: var(--m-radius-sm); border: 0; background: var(--m-surface-2); color: var(--m-link); font: 600 13px/1.2 var(--m-font); cursor: pointer; text-align: start; transition: background-color var(--m-dur) var(--m-ease); }
 .m-lk-more:hover, .m-lk-more:focus-visible { background: var(--m-hover); outline: none; }
-.m-lk-more .m-ic { width: 15px; height: 15px; flex: none; }
+.m-lk-more .m-ic { width: 18px; height: 18px; flex: none; }
 .m-lk-scrim { align-items: center; padding: 24px; }
 .m-lk-scrim.is-away { visibility: hidden; }
 .m-lk { position: relative; width: min(1000px, 100%); height: min(720px, 100%); background: var(--m-surface); border: 1px solid var(--m-border); border-radius: var(--m-radius-xl); box-shadow: var(--m-shadow-lg); overflow: hidden; animation: m-pop 200ms var(--m-ease); }
