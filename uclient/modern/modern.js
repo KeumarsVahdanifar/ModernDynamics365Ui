@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.6.0
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.6.1
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.6.0';
+    var VERSION = '1.6.1';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -1268,7 +1268,7 @@
         var sels = (CONFIG.themeFrames || []).join(',');
         if (sels) D.querySelectorAll(sels).forEach(function (f) {
             if (f.tagName !== 'IFRAME') return;
-            if (!f.__mHooked) { f.__mHooked = true; f.addEventListener('load', function () { themeFrame(f); }); }
+            watchThemedFrame(f);
             themeFrame(f);
             if (force) try { Array.prototype.forEach.call(f.contentDocument.styleSheets, processSheet); } catch (e) { }
         });
@@ -1283,6 +1283,36 @@
             fontFrame(f);
         });
     }
+    // Themed frames (the apps page) get the theme as soon as their document exists, not after they finish loading.
+    // The frame stays hidden until its theme stylesheet has loaded (at most 1.5 s), so the stock look never flashes.
+    function watchThemedFrame(f) {
+        if (f.__mWatch) return;
+        f.__mWatch = true;
+        var shown = false, t0 = Date.now();
+        function reveal() { if (shown) return; shown = true; f.style.removeProperty('visibility'); }
+        f.addEventListener('load', function () { themeFrame(f); reveal(); });
+        var d0 = null; try { d0 = f.contentDocument; } catch (e) { return; }
+        if (!(d0 && d0.documentElement && d0.documentElement.classList.contains('m-on'))) f.style.setProperty('visibility', 'hidden');
+        (function tick() {
+            var d = null; try { d = f.contentDocument; } catch (e) { reveal(); return; }
+            if (d && d.body && !/^about:/i.test(d.URL)) {
+                themeFrame(f);
+                var css = d.getElementById('m-frame-css');
+                if (css && (css.tagName === 'STYLE' || css.sheet)) reveal();
+                else if (css && !css.__mWait) { css.__mWait = true; css.addEventListener('load', reveal); css.addEventListener('error', reveal); }
+            }
+            if (Date.now() - t0 > 1500) reveal();
+            if (!shown || (Date.now() - t0 < 15000 && !(d && d.readyState === 'complete' && !/^about:/i.test(d.URL)))) requestAnimationFrame(tick);
+        })();
+    }
+    if ((CONFIG.themeFrames || []).length && W.MutationObserver) (function () {
+        var sel = CONFIG.themeFrames.join(','), queued = false;
+        new MutationObserver(function () {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(function () { queued = false; D.querySelectorAll(sel).forEach(function (f) { if (f.tagName === 'IFRAME') watchThemedFrame(f); }); });
+        }).observe(HTML, { childList: true, subtree: true });
+    })();
     // The chosen font in same-origin embedded pages that are not themed (HTML web resources, classic pages, dialogs):
     // their font declarations follow it, nothing else of theirs changes. Icon and code fonts are kept.
     var INLINE_FONT_RULE = '[style*="font-family" i]:not([style*="mdl2" i]):not([style*="symbol" i]):not([style*="icon" i]):not([style*="awesome" i]):not([style*="glyph" i]):not([style*="mono" i]):not([style*="consolas" i]):not([style*="courier" i]):not([style*="wingdings" i]){font-family:var(--m-font)!important}';

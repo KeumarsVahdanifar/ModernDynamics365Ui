@@ -1,0 +1,7 @@
+js:ModernUI.setTheme("dark")
+goapp:50e684e0-6b18-a733-aa59-18650736bfe1|pagetype=entityrecord&etn=new_nurse&id=4308e1fc-89e5-f111-9323-005056941d9c
+nosave
+eval:evals/findtimeline.js
+shot:timeline-dark
+js:ModernUI.setTheme("light")
+shot:timeline-light

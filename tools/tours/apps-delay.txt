@@ -1,0 +1,7 @@
+js:ModernUI.setTheme("dark")
+eval:evals/appsrec.js
+eval:evals/appsrec.js
+goapp:50e684e0-6b18-a733-aa59-18650736bfe1|pagetype=entityrecord&etn=op_nursepaymentperiod&id=dac63137-8ae5-f111-9323-005056941d9c
+nosave
+eval:evals/wallsvg.js
+shot:wall-dark

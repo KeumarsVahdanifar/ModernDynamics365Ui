@@ -1,0 +1,9 @@
+# Supply chain app, Master Data area: switcher vs. page bottom, site map scrolling.
+goapp:6e19230c-f2b7-f011-9302-005056941d9c|
+click:#areaSwitcherId
+wait:1200
+shot:area-menu
+clicktext:Master Data
+wait:5000
+eval:evals/areasw.js
+shot:area-master

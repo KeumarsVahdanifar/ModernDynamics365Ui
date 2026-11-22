@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.6.0)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.6.1)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -134,24 +134,24 @@
   --m-on-accent: oklch(0.17 0.02 var(--m-h));
   --m-focus: oklch(0.72 var(--m-c) var(--m-h));
 
-  --m-chrome: oklch(0.14 0.008 var(--m-h));
-  --m-panel: oklch(0.195 0.01 var(--m-h));
-  --m-panel-border: oklch(0.27 0.012 var(--m-h));
-  --m-canvas: oklch(0.17 0.009 var(--m-h));
-  --m-surface: oklch(0.205 0.01 var(--m-h));
-  --m-surface-2: oklch(0.228 0.011 var(--m-h));
-  --m-surface-3: oklch(0.258 0.012 var(--m-h));
-  --m-surface-4: oklch(0.3 0.013 var(--m-h));
-  --m-fill: oklch(0.42 0.014 var(--m-h));
+  --m-chrome: oklch(0.135 0.008 var(--m-h));
+  --m-panel: oklch(0.19 0.01 var(--m-h));
+  --m-panel-border: oklch(0.31 0.012 var(--m-h));
+  --m-canvas: oklch(0.155 0.009 var(--m-h));
+  --m-surface: oklch(0.225 0.011 var(--m-h));
+  --m-surface-2: oklch(0.25 0.012 var(--m-h));
+  --m-surface-3: oklch(0.28 0.013 var(--m-h));
+  --m-surface-4: oklch(0.32 0.014 var(--m-h));
+  --m-fill: oklch(0.44 0.014 var(--m-h));
   --m-fill-strong: oklch(0.62 0.014 var(--m-h));
   --m-inverse: oklch(0.34 0.02 var(--m-h));
-  --m-divider: oklch(0.262 0.011 var(--m-h));
-  --m-border: oklch(0.32 0.012 var(--m-h));
-  --m-border-strong: oklch(0.4 0.014 var(--m-h));
-  --m-border-contrast: oklch(0.6 0.014 var(--m-h));
-  --m-text: oklch(0.95 0.006 var(--m-h));
-  --m-text-2: oklch(0.81 0.01 var(--m-h));
-  --m-text-3: oklch(0.66 0.012 var(--m-h));
+  --m-divider: oklch(0.295 0.012 var(--m-h));
+  --m-border: oklch(0.36 0.013 var(--m-h));
+  --m-border-strong: oklch(0.46 0.015 var(--m-h));
+  --m-border-contrast: oklch(0.64 0.014 var(--m-h));
+  --m-text: oklch(0.96 0.006 var(--m-h));
+  --m-text-2: oklch(0.85 0.01 var(--m-h));
+  --m-text-3: oklch(0.72 0.012 var(--m-h));
   --m-text-disabled: oklch(0.6 0.01 var(--m-h));
   --m-ink: 255 255 255;
   --m-paper: 255 255 255;
@@ -163,7 +163,7 @@
   --m-warning: oklch(0.8 0.14 75);
   --m-warning-soft: oklch(0.28 0.05 75);
 
-  --m-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.4);
+  --m-shadow-xs: 0 1px 2px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.035);
   --m-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 12px -4px rgb(0 0 0 / 0.4);
   --m-shadow-md: 0 8px 20px -6px rgb(0 0 0 / 0.55), 0 2px 6px -2px rgb(0 0 0 / 0.4);
   --m-shadow-lg: 0 28px 56px -12px rgb(0 0 0 / 0.7), 0 10px 22px -10px rgb(0 0 0 / 0.5);
@@ -313,6 +313,10 @@
 .m-on body:has([data-id="navbutton"][aria-expanded="false"]) #areaSwitcherId { width: 34px !important; margin: 4px auto !important; padding: 0 3px !important; justify-content: center; }
 .m-on #siteMapPanelBodyDiv::-webkit-scrollbar { width: 0; height: 0; }
 .m-on #siteMapPanelBodyDiv { scrollbar-width: none; }
+/* the area switcher's bottom lines up with the floating page's bottom: its strip grows by the page gap (the site map list above
+   shrinks by as much and keeps scrolling) */
+.m-on [data-id="navbar-container"] > div:has(#areaSwitcherId) { height: auto !important; min-height: 0 !important; flex: none !important; padding-bottom: max(0px, calc(var(--m-gap) - 4px)) !important; box-sizing: border-box; }
+.m-on[data-m-layout="flat"] [data-id="navbar-container"] > div:has(#areaSwitcherId) { padding-bottom: 0 !important; }
 
 /* the page: a rounded panel floating in the chrome.
  * The client gives #mainContent the full height of its row; the bottom gap must come out of that height,
@@ -416,6 +420,7 @@
 .m-on [data-m-density="compact"] [role="tabpanel"], .m-on[data-m-density="compact"] [role="tabpanel"] { padding-top: 8px !important; }
 .m-on [role="tabpanel"] section[data-id] { background: var(--m-surface) !important; border: 1px solid var(--m-divider) !important; border-radius: var(--m-radius-lg) !important; box-shadow: var(--m-shadow-xs) !important; transition: box-shadow 220ms var(--m-ease), border-color 220ms var(--m-ease); }
 .m-on [role="tabpanel"] section[data-id]:hover { box-shadow: var(--m-shadow-sm) !important; }
+.m-on[data-m-theme="dark"] [role="tabpanel"] section[data-id] { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 2px 10px -4px rgb(0 0 0 / 0.7) !important; }
 .m-on [role="tabpanel"] section[data-id]:focus-within { border-color: color-mix(in oklch, var(--m-accent) 35%, var(--m-divider)) !important; }
 .m-on h2[data-id^="form-sectionHeader-"] { display: flex !important; align-items: center; gap: 10px; font-size: 15px !important; font-weight: 700 !important; color: var(--m-text) !important; }
 .m-on h2[data-id^="form-sectionHeader-"]::before { content: ""; flex: none; width: 4px; height: 16px; border-radius: 4px; background: var(--m-accent-grad); }
@@ -537,6 +542,11 @@
 .m-on [id^="MscrmControls.Containers.ProcessBreadCrumb"] button, .m-on [data-id^="MscrmControls.Containers.ProcessBreadCrumb"] button { border-radius: var(--m-radius) !important; }
 .m-on [data-id="MscrmControls.Containers.ProcessBreadCrumb-processHeaderContainer"] > div:first-child { border-radius: 12px !important; margin: 6px 6px 6px 10px; height: auto !important; align-self: center; padding-block: 6px !important; background: var(--m-accent-grad) !important; box-shadow: 0 6px 14px -8px color-mix(in oklch, var(--m-accent) 70%, transparent); }
 .m-on [data-id="MscrmControls.Containers.ProcessBreadCrumb-processHeaderContainer"] > div:first-child label { color: #fff !important; }
+/* timeline "Get started" picture (#svg_getStartedWall): its white square follows the surface, its plus the accent */
+.m-on [id^="svg_"] { --theme-color: var(--m-accent); }
+.m-on [id^="svg_"] svg :is([fill="white" i], [fill="#fff" i], [fill="#ffffff" i]) { fill: var(--m-surface); }
+/* the box keeps a 1px transparent border: a gradient sized to the padding box repeats under it as a thin line at the edge */
+.m-on [data-id="MscrmControls.Containers.ProcessBreadCrumb-processHeaderContainer"] > div:first-child { background-origin: border-box !important; background-clip: border-box !important; background-repeat: no-repeat !important; }
 .m-on li[data-id^="MscrmControls.Containers.ProcessBreadCrumb-processHeaderStage_"] { background: transparent !important; }
 .m-on li[data-id^="MscrmControls.Containers.ProcessBreadCrumb-processHeaderStage_"][aria-selected="true"] [data-id*="stageName"] { color: var(--m-text) !important; font-weight: 700 !important; }
 

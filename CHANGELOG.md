@@ -8,6 +8,18 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.6.1
+
+- **Dark mode contrast.**
+  - Sections now stand clearly apart from the page behind them: page 0.155 → cards 0.225 (OKLCH lightness), with a faint top edge.
+  - Card borders and dividers are lighter (0.295), and so are borders (0.36).
+  - Secondary and muted text are brighter (0.85 / 0.72).
+- **Apps page without the delay.** The apps page (`#AppLandingPage`) is themed the moment its document exists, not after it has fully loaded and the next periodic check (about 1 s instead of 2.4–2.8 s). It stays hidden until its theme stylesheet has loaded, at most 1.5 s, so the stock look never flashes.
+- **Business process flow box:** no thin line at the edge. The gradient now also covers the box's transparent border instead of repeating under it.
+- **Timeline "Get started" picture** (`#svg_getStartedWall`): its white square follows the surface (no white block in dark mode), and its plus follows the accent.
+- **Area switcher** lines up with the bottom of the floating page. Its strip grows by the page gap, and the site map above still scrolls to its last item (checked on a 26-item area).
+- Test tools: layers, bpfbox, timeline / findtimeline, appsrec (apps page timing and frames) and areasw probes.
+
 ## 1.6.0
 
 - **Font picker.** Appearance → Font is a list:

@@ -1,0 +1,16 @@
+js:ModernUI.setTheme('dark')
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:5000
+nosave
+eval:evals/layers.js
+shot:dark-form
+click:li[role="tab"]:text-is("مدارک")
+wait:2500
+shot:dark-docs
+goto:pagetype=entitylist&etn=new_nurse
+wait:5000
+shot:dark-list
+goto:pagetype=dashboard
+wait:7000
+shot:dark-dashboard
