@@ -80,6 +80,8 @@ foreach ($srv in $Server) {
         $cfgPath = Join-Path $remoteUclient 'modern\modern.config.js'
         $savedCfg = if ($keepCfg) { Invoke-Command -Session $s -ArgumentList $cfgPath -ScriptBlock { param($f) [IO.File]::ReadAllBytes($f) } } else { $null }
         Copy-Item -ToSession $s -Path $localModern -Destination $remoteUclient -Recurse -Force
+        # new file times: IIS builds the ETag from the file time, and copied files keep the package's dates
+        Invoke-Command -Session $s -ArgumentList (Join-Path $remoteUclient 'modern') -ScriptBlock { param($d) $now = Get-Date; Get-ChildItem $d -Recurse -File | ForEach-Object { $_.LastWriteTime = $now } }
         if ($savedCfg) { Invoke-Command -Session $s -ArgumentList $cfgPath, $savedCfg -ScriptBlock { param($f, $b) [IO.File]::WriteAllBytes($f, [byte[]]$b) } }
         'Copied            : uclient\modern' + $(if ($savedCfg) { ' (your modern.config.js kept; compare it with the new one for new options)' } else { '' })
 

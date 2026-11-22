@@ -1,0 +1,42 @@
+# Nurse form subgrids on several paths (read-only).
+goto:pagetype=entityrecord&etn=new_nurse&id=6c09e1fc-89e5-f111-9323-005056941d9c
+waitfor:[data-id="header_title"]
+wait:6000
+nosave
+click:li[role="tab"]:text-is("مدارک")
+wait:3500
+shot:a-0
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("قرارداد و ارسال")
+wait:3500
+shot:a-1
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("مالی")
+wait:3500
+shot:a-2
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("آموزش و پیامک")
+wait:3500
+shot:a-3
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("تماس و فعالیت")
+wait:3500
+shot:a-4
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("سوابق")
+wait:3500
+shot:a-5
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("مدارک")
+wait:2000
+js:setTimeout(function(){Xrm.Navigation.openForm({entityName:'new_nurse',entityId:'3609e1fc-89e5-f111-9323-005056941d9c'})},0)
+wait:9000
+nosave
+shot:b-spa-next
+eval:evals/subgrids.js
+click:li[role="tab"]:text-is("پرونده")
+wait:1500
+click:li[role="tab"]:text-is("مدارک")
+wait:3500
+shot:c-back-forth
+eval:evals/subgrids.js

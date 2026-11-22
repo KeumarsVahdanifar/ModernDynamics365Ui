@@ -8,6 +8,14 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.4.4
+
+- Server-file install: browsers could keep running an older modern.js after an update. Every release zip gave the files the same date, IIS builds its ETag from the file date, so a browser re-checking its cached copy was told it was still current. Now:
+  - the main.htm line asks for modern.js?v=<version> and modern.config.js?v=<version> (kept in step by the release build), so each release is fetched once;
+  - zip entries carry the build time;
+  - Install-ModernUi.ps1 stamps the copied files with the current time.
+- Test tools: throttle, dropone (a list that grows on its next refresh), --usersettings, --dpr, subgrid and IntersectionObserver probes.
+
 ## 1.4.3
 
 - Classic lookup dialog: the search button sits inside the search box, at its end.

@@ -23,6 +23,11 @@ execFileSync(process.execPath, [path.join(__dirname, 'build-solution.js')].conca
 execFileSync(process.execPath, [path.join(__dirname, 'build-console-preview.js')], { stdio: 'inherit' });
 
 const version = (fs.readFileSync(path.join(root, 'uclient', 'modern', 'modern.js'), 'utf8').match(/VERSION = '([^']+)'/) || [])[1];
+// the main.htm line asks for modern.js?v=<version>, so browsers fetch each release once (not a cached older file)
+for (const f of [path.join(root, 'uclient', 'modern', 'INJECT.txt'), path.join(root, 'uclient', 'main.htm')]) {
+    const s = fs.readFileSync(f, 'latin1'), t = s.replace(/(\/uclient\/modern\/modern(?:\.config)?\.js)(\?v=[^"]*)?"/g, '$1?v=' + version + '"');
+    if (t !== s) { fs.writeFileSync(f, t, 'latin1'); console.log('version in ' + path.relative(root, f) + ': ' + version); }
+}
 const tag = version + '.0';
 const top = 'ModernUI-' + version + '/';
 const entries = [];

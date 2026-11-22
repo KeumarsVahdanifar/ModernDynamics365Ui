@@ -1,4 +1,6 @@
-/* Minimal zip writer (deflate, fixed timestamps = reproducible builds). zip([{ name, data }]) -> Buffer */
+/* Minimal zip writer (deflate). zip([{ name, data }]) -> Buffer
+ * Entries carry the build time: with one fixed date every release had the same file times, and IIS (ETag from the
+ * file time) told browsers an old modern.js was still current. */
 'use strict';
 const zlib = require('zlib');
 
@@ -7,7 +9,9 @@ function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = C
 
 function zip(entries) {
     const parts = [], central = []; let offset = 0;
-    const DATE = ((2026 - 1980) << 9) | (1 << 5) | 1, TIME = 0;
+    const now = new Date();
+    const DATE = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    const TIME = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
     for (const e of entries) {
         const name = Buffer.from(e.name, 'utf8'), data = Buffer.isBuffer(e.data) ? e.data : Buffer.from(e.data, 'utf8');
         const comp = zlib.deflateRawSync(data, { level: 9 }), crc = crc32(data);

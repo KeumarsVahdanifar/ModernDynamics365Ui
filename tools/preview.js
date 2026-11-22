@@ -14,12 +14,13 @@
  *        [--solution]       solution install instead of the main.htm line: serves dist/webresources and runs
  *                           loader.js in the top bar's ribbon frame like the button's enable rule does
  *        [--rtl]            emulate a Persian (1065) user: the client renders right-to-left
+ *        [--usersettings PagingLimit=250]  merge into the user settings the client receives (test browser only)
  *        [--device phone|iphone|iphone-se|phone-landscape|tablet|tablet-landscape|ipad|<Playwright device>]
  *                           real phone/tablet emulation (mobile user agent, touch, pixel ratio, viewport)
- *        [--width 1600 --height 1000] [--headed] [--keep-open] [--prefix name-]
+ *        [--width 1600 --height 1000] [--dpr 1.25] [--headed] [--keep-open] [--prefix name-]
  *
  * Steps:  goto:<query after appid>  goapp:<appid>|<query>  click:<css>  dblclick:<css>  clicktext:<text>
- *         tap:<css>  taptext:<text>  tapxy:<x>,<y> (touch)  swipe:<x>,<y>,<dx>,<dy> (touch drag)
+ *         tap:<css>  taptext:<text>  tapxy:<x>,<y> (touch)  throttle:<latency ms>,<kbit/s>  dropone:<url regex>  swipe:<x>,<y>,<dx>,<dy> (touch drag)
  *         hover:<css>  wait:<ms>  key:<combo>  type:<text>  wheel:<x>,<y>,<dy>  size:<w>x<h>
  *         theme:<light|dark>  nosave (blocks saving on the current form)  shot:<name>  fullshot:<name>
  *         check:<name> (layout check: truncated / clipped / overlapping elements)
@@ -97,6 +98,7 @@ function layoutCheck() {
         ...dev,
         httpCredentials: { username: process.env.DVXRM_USER, password: process.env.DVXRM_PASS },
         viewport: device && !arg('width', '') ? dev.viewport : { width: +arg('width', 1600), height: +arg('height', 1000) },
+        ...(arg('dpr', '') ? { deviceScaleFactor: +arg('dpr') } : {}),   // display scaling, e.g. 1.25
         ignoreHTTPSErrors: true,
         serviceWorkers: rtl ? 'block' : 'allow',
         colorScheme: theme === 'dark' ? 'dark' : 'light'
@@ -159,6 +161,22 @@ function layoutCheck() {
         delete headers['content-encoding']; delete headers['content-length'];
         await route.fulfill({ status: res.status(), headers, body });
     });
+    const usArg = arg('usersettings', '');   // JSON, or Name=value,Name2=value2
+    const userSettings = !usArg ? null : usArg.trim().startsWith('{') ? JSON.parse(usArg) : Object.fromEntries(usArg.split(',').map((kv) => { const [k, v] = kv.split('='); return [k.trim(), isNaN(+v) ? v : +v]; }));
+    if (userSettings) await ctx.route(/GetClientMetadata.*UserContext/i, async (route) => {
+        let res; try { res = await route.fetch(); } catch (e) { return route.continue().catch(() => { }); }
+        let body = await res.text();
+        try {
+            const j = JSON.parse(body);
+            if (typeof j.Metadata === 'string' && j.Metadata.indexOf('"UserSettings"') >= 0) {
+                const m = JSON.parse(j.Metadata);
+                (m.UserContext || []).forEach((uc) => { if (uc.UserSettings) Object.assign(uc.UserSettings, userSettings); });
+                j.Metadata = JSON.stringify(m); body = JSON.stringify(j);
+            }
+        } catch (e) { }
+        const headers = Object.assign({}, res.headers()); delete headers['content-encoding']; delete headers['content-length'];
+        await route.fulfill({ status: res.status(), headers, body });
+    });
     // /uclient/modern/* from the local working copy.
     await ctx.route(/\/uclient\/modern\//i, async (route) => {
         const u = new URL(route.request().url());
@@ -183,6 +201,24 @@ function layoutCheck() {
             else if (op === 'gourl') { await page.goto(base + '/' + val, { waitUntil: 'domcontentloaded', timeout: 90000 }); await page.waitForTimeout(9000); }
             else if (op === 'click') { await page.locator(val).first().click({ timeout: 12000 }); await page.waitForTimeout(2500); }
             else if (op === 'dblclick') { await page.locator(val).first().dblclick({ timeout: 12000 }); await page.waitForTimeout(3000); }
+            else if (op === 'throttle') {   // throttle:<latency ms>,<kbit/s>  (slow server / network)
+                const [lat, kbps] = val.split(',').map(Number);
+                const cdp = await page.context().newCDPSession(page);
+                await cdp.send('Network.enable');
+                await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: lat || 400, downloadThroughput: (kbps || 1500) * 128, uploadThroughput: (kbps || 1500) * 128 });
+            }
+            else if (op === 'dropone') {   // dropone:<url regex>  the next matching JSON response loses its last record (simulates a list that grows on its next refresh; test browser only)
+                const re = new RegExp(val, 'i'); let armed = true;
+                await page.route(re, async (route) => {
+                    if (!armed || route.request().method() !== 'GET') return route.continue();
+                    armed = false;
+                    let res; try { res = await route.fetch(); } catch (e) { return route.continue().catch(() => { }); }
+                    let body = await res.text();
+                    try { const j = JSON.parse(body); if (Array.isArray(j.value) && j.value.length) { j.value.pop(); if (typeof j['@odata.count'] === 'number') j['@odata.count']--; body = JSON.stringify(j); log.evals['dropone-' + Object.keys(log.evals).length] = 'dropped one of ' + (j.value.length + 1) + ' from ' + route.request().url().slice(0, 120); } } catch (e) { }
+                    const h = Object.assign({}, res.headers()); delete h['content-encoding']; delete h['content-length'];
+                    await route.fulfill({ status: res.status(), headers: h, body });
+                });
+            }
             else if (op === 'tap') { await page.locator(val).first().tap({ timeout: 12000 }); await page.waitForTimeout(2500); }
             else if (op === 'tapxy') { const [x, y] = val.split(',').map(Number); await page.touchscreen.tap(x, y); await page.waitForTimeout(1500); }
             else if (op === 'taptext') { await page.getByText(val, { exact: true }).first().tap({ timeout: 12000 }); await page.waitForTimeout(2500); }
