@@ -17,6 +17,7 @@
  *        [--usersettings PagingLimit=250]  merge into the user settings the client receives (test browser only)
  *        [--device phone|iphone|iphone-se|phone-landscape|tablet|tablet-landscape|ipad|<Playwright device>]
  *                           real phone/tablet emulation (mobile user agent, touch, pixel ratio, viewport)
+ *        [--profile <dir>]   keep the browser profile between runs (warm caches, like an everyday browser)
  *        [--width 1600 --height 1000] [--dpr 1.25] [--headed] [--keep-open] [--prefix name-]
  *
  * Steps:  goto:<query after appid>  goapp:<appid>|<query>  click:<css>  dblclick:<css>  clicktext:<text>
@@ -91,10 +92,12 @@ function layoutCheck() {
 }
 
 (async () => {
-    const browser = await chromium.launch({ channel: arg('channel', 'chrome'), headless: !flag('headed') });
+    // --profile <dir>: a browser profile kept between runs (warm caches, like a user's everyday browser)
+    const profile = arg('profile', '');
     const device = arg('device', '');
     const dev = require('./lib').deviceOptions(device);
-    const ctx = await browser.newContext({
+    const browser = profile ? null : await chromium.launch({ channel: arg('channel', 'chrome'), headless: !flag('headed') });
+    const ctxOpts = {
         ...dev,
         httpCredentials: { username: process.env.DVXRM_USER, password: process.env.DVXRM_PASS },
         viewport: device && !arg('width', '') ? dev.viewport : { width: +arg('width', 1600), height: +arg('height', 1000) },
@@ -102,7 +105,10 @@ function layoutCheck() {
         ignoreHTTPSErrors: true,
         serviceWorkers: rtl ? 'block' : 'allow',
         colorScheme: theme === 'dark' ? 'dark' : 'light'
-    });
+    };
+    const ctx = profile
+        ? await chromium.launchPersistentContext(path.resolve(profile), { channel: arg('channel', 'chrome'), headless: !flag('headed'), ...ctxOpts })
+        : await browser.newContext(ctxOpts);
     const log = { errors: [], failed: [], shots: [], evals: {}, checks: {} };
     ctx.on('weberror', (e) => { const er = e.error(); let where = ''; try { where = e.page() ? ' @' + e.page().url().slice(0, 120) : ''; } catch (x) { } log.errors.push('page error: ' + String((er && er.stack) || er).slice(0, 500) + where); });
     ctx.on('console', (m) => { if (m.type() === 'error' && /modern/i.test(m.text())) log.errors.push(m.text().slice(0, 300)); });
@@ -255,5 +261,5 @@ function layoutCheck() {
     }
     fs.writeFileSync(path.join(out, prefix + 'log.json'), JSON.stringify(log, null, 1));
     console.log(JSON.stringify({ shots: log.shots.length, errors: log.errors, failed: log.failed, checks: Object.fromEntries(Object.entries(log.checks).map(([k, v]) => [k, v.counts])) }, null, 1));
-    if (!flag('keep-open')) await browser.close();
+    if (!flag('keep-open')) await (browser || ctx).close();
 })().catch((e) => { console.error(e); process.exit(1); });

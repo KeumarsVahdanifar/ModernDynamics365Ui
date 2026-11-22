@@ -21,14 +21,15 @@ window.ModernUIConfig = {
     brand: {
         name: 'Dynamics 365',         // text in the top bar and on the loading screen
         initial: '',                  // letter in the logo tile; '' = first letter of name
-        logoUrl: '',                  // optional square image (svg/png) instead of the letter tile
+        logoUrl: '',                  // optional square image (svg/png) instead of the letter tile; a plain file name = a file in this folder
+        logoBackground: 'auto',       // tile behind the logo: 'auto' = the logo's own corner colour, a CSS colour, or 'none'
         pageTitleSuffix: ''           // e.g. ' · Contoso' appended to the browser tab title
     },
 
     /* ------------------------------------------------------------------ look (defaults for new users) */
     theme: {
         mode: 'system',               // 'light' | 'dark' | 'system'
-        accent: 'indigo',             // a key of `accents` below ...
+        accent: 'indigo',             // a key of `accents` below, or any '#rrggbb' colour ...
         accentHue: null,              // ... or an exact OKLCH hue 0-360 (overrides the preset)
         accentChroma: null,           // colourfulness 0.02 (grey) - 0.2 (vivid); null = the preset's
         density: 'comfortable',       // 'comfortable' | 'compact'

@@ -1,1 +1,1 @@
-<script type="text/javascript" src="/uclient/modern/modern.config.js?v=1.4.4"></script><script type="text/javascript" src="/uclient/modern/modern.js?v=1.4.4" crossorigin></script><!-- Modern UI for Dynamics 365: delete this line to restore the stock look -->
+<script type="text/javascript" src="/uclient/modern/modern.config.js?v=1.5.0"></script><script type="text/javascript" src="/uclient/modern/modern.js?v=1.5.0" crossorigin></script><!-- Modern UI for Dynamics 365: delete this line to restore the stock look -->

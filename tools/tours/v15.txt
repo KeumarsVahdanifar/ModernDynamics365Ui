@@ -1,0 +1,31 @@
+# 1.5: grid diag on the documents tab, theme toggles (rapid), custom accent, logo tile, classic-look switch.
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:4000
+nosave
+click:li[role="tab"]:text-is("مدارک")
+wait:2500
+eval:evals/v15.js
+shot:a-docs-light
+click:.m-theme-btn
+wait:120
+click:.m-theme-btn
+wait:120
+click:.m-theme-btn
+wait:1500
+eval:evals/v15.js
+shot:b-after-3-toggles
+click:#m-appearance-btn
+wait:600
+js:(() => { const i = document.querySelector('.m-swatch-custom input'); i.value = '#0f7b6c'; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); })()
+eval:evals/v15.js
+shot:c-custom-accent
+js:localStorage.setItem('modernui.off','1')
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+eval:evals/v15.js
+shot:d-classic-switch
+click:#m-on-switch
+wait:9000
+eval:evals/v15.js
+shot:e-back-on

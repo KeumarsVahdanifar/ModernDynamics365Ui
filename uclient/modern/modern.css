@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.4.4)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.5.0)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -207,6 +207,11 @@
   animation: m-float 2.4s var(--m-ease) infinite alternate;
 }
 .m-on[data-m-logo]:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered)::before { content: ""; background: var(--m-brand-logo) center / 70% no-repeat, var(--m-surface); }
+/* a logo with its own background colour: the tile, its glow, the screen tint and the progress bar take that colour */
+.m-on[data-m-logo][data-m-logo-bg]:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered) { background: radial-gradient(900px 520px at 50% -8%, color-mix(in srgb, var(--m-brand-bg) 16%, transparent), transparent 70%), radial-gradient(700px 420px at 100% 110%, color-mix(in srgb, var(--m-brand-bg) 9%, transparent), transparent 70%), var(--m-chrome); }
+.m-on[data-m-logo][data-m-logo-bg]:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered) #app-loading-indicator { background: color-mix(in srgb, var(--m-brand-bg) 16%, transparent); }
+.m-on[data-m-logo][data-m-logo-bg]:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered) #app-loading-indicator::before { background: var(--m-brand-bg); }
+.m-on[data-m-logo][data-m-logo-bg]:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered)::before { background: var(--m-brand-logo) center / cover no-repeat, var(--m-brand-bg); box-shadow: 0 18px 40px -12px color-mix(in srgb, var(--m-brand-bg) 75%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.16); }
 .m-on:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered)::after { content: var(--m-brand-name, "Dynamics 365"); order: 1; font: 600 15px/1 var(--m-font); color: var(--m-text-2); }
 .m-on:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered) #app-loading-indicator { order: 2; width: 168px; height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in oklch, var(--m-accent) 16%, transparent); }
 .m-on:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered) #app-loading-indicator .progressDot { display: none; }
@@ -227,6 +232,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 10px -3px color-mix(in oklch, var(--m-accent) 60%, transparent);
 }
 .m-on[data-m-logo] [data-id="dynamics-button"] > span::before { content: ""; background: var(--m-brand-logo) center / cover no-repeat; }
+.m-on[data-m-logo][data-m-logo-bg] [data-id="dynamics-button"] > span::before { background: var(--m-brand-logo) center / cover no-repeat, var(--m-brand-bg); box-shadow: 0 4px 10px -3px color-mix(in srgb, var(--m-brand-bg) 60%, transparent); }
 .m-on [data-id="dynamics-button"] > span::after { content: var(--m-brand-name, "Dynamics 365"); font: 700 16px/1 var(--m-font); color: var(--m-chrome-fg-strong); }
 .m-on [data-id="appBreadCrumb"] {
   align-self: center; height: 32px !important; padding: 0 12px 0 12px !important; margin-inline-start: 8px;
@@ -615,13 +621,19 @@
 .m-seg-btn .m-ic { width: 15px; height: 15px; }
 .m-seg-btn:hover { color: var(--m-text); }
 .m-seg-btn[aria-checked="true"] { background: var(--m-surface); color: var(--m-text); box-shadow: var(--m-shadow-xs), 0 0 0 1px var(--m-divider); }
-.m-swatches { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: min(7px, 1.6vw); }
+.m-swatches { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: min(6px, 1.4vw); }
 .m-swatch { aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; border: 0; cursor: pointer; background: var(--sw); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1); transition: transform var(--m-dur) var(--m-ease), box-shadow var(--m-dur) var(--m-ease); }
 .m-swatch:hover { transform: scale(1.1); }
 .m-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--m-surface), 0 0 0 4px var(--sw, var(--m-accent)); }
 .m-swatch-auto { --sw: var(--m-surface-3); display: grid; place-items: center; color: var(--m-text-2); }
 .m-swatch-auto .m-ic { width: 14px; height: 14px; }
 .m-swatch-auto[aria-pressed="true"] { --sw: var(--m-accent-soft-2); color: var(--m-accent); }
+/* any colour: a rainbow swatch over the browser colour picker; once picked it shows that colour */
+.m-swatch-custom { position: relative; overflow: hidden; display: grid; place-items: center; color: #fff; background: conic-gradient(from 90deg, oklch(0.68 0.17 20), oklch(0.78 0.15 90), oklch(0.72 0.17 150), oklch(0.68 0.13 220), oklch(0.6 0.17 280), oklch(0.65 0.19 340), oklch(0.68 0.17 20)); }
+.m-swatch-custom.is-set { background: var(--sw); }
+.m-swatch-custom .m-ic { width: 13px; height: 13px; filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.45)); pointer-events: none; }
+.m-swatch-custom input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.m-swatch-custom:focus-within { outline: 2px solid var(--m-focus); outline-offset: 2px; }
 .m-pop-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--m-divider); }
 .m-link-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; cursor: pointer; color: var(--m-text-3); font: 500 12.5px/1 var(--m-font); padding: 6px 8px; border-radius: 8px; }
 .m-link-btn:hover { background: var(--m-hover); color: var(--m-danger); }
@@ -644,6 +656,8 @@ html.m-vt::view-transition-new(root) { animation: m-reveal 620ms cubic-bezier(0.
 html.m-vt::view-transition-old(root) { animation: m-dim 620ms ease both; }
 @keyframes m-reveal { from { clip-path: circle(0px at var(--m-vt-x) var(--m-vt-y)); } to { clip-path: circle(var(--m-vt-r) at var(--m-vt-x) var(--m-vt-y)); } }
 @keyframes m-dim { to { filter: brightness(0.92) saturate(0.9); } }
+/* the new state is captured with transitions off, so the reveal shows final colours (not colours half-way) */
+html.m-vt-run *, html.m-vt-run *::before, html.m-vt-run *::after { transition: none !important; }
 html.m-theming *, html.m-theming *::before, html.m-theming *::after { transition: background-color 420ms ease, color 420ms ease, border-color 420ms ease, fill 420ms ease, box-shadow 420ms ease !important; }
 .m-theme-btn .m-ic { transition: transform 600ms var(--m-ease), opacity 300ms ease; }
 .m-theme-btn:hover .m-ic { transform: rotate(-18deg) scale(1.06); }

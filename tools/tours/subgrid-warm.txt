@@ -1,0 +1,13 @@
+# Warm-profile run of the user's path: nurse list -> nurse -> «مدارک», probe the Wijmo grid at once and later.
+goto:pagetype=entitylist&etn=new_nurse
+wait:5000
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:2500
+nosave
+click:li[role="tab"]:text-is("مدارک")
+wait:1200
+shot:w1-docs
+eval:evals/wjgrid.js
+wait:5000
+eval:evals/wjgrid.js

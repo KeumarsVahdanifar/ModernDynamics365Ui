@@ -1,0 +1,5 @@
+js:localStorage.setItem('modernui.off','1')
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+shot:off-sitemap
+eval:evals/sitemapdom.js

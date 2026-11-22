@@ -8,6 +8,24 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.5.0
+
+- **Any accent colour.** The accent row in Appearance ends with a colour picker. The theme follows live while the picker is open. The colour's hue and colourfulness drive every accent token, and the theme keeps the lightness for readable text. `theme.accent`, `apps.<app>.accent` and `setAccent()` take `#rrggbb` too.
+- **Turn it back on from the site map.** While a user has the classic look on (or has not opted in under `rollout: 'opt-in'`), *Use the new look* sits at the bottom of the site map. It works with both installs, and becomes an icon when the site map is collapsed.
+- **Logo colour.** The logo tile takes the logo's own background colour, read from the image's corners (`brand.logoBackground: 'auto'`, a CSS colour, or `'none'`). This applies to the tile on the loading screen and in the top bar, and to the loading screen's tint and progress bar. The colour is remembered, so the next loading screen has it at once. A relative `logoUrl` (`'logo.svg'`) now means a file in the Modern UI folder.
+- **Theme and accent switches are reliable.**
+  - A switch made while the previous one is still animating finishes that one first. Before, the first one's cleanup cut the second one's animation off.
+  - The new look is captured with CSS transitions off, so the reveal shows final colours, not colours half-way through a transition.
+  - Keyboard presses reveal from the button.
+  - The "app default" accent animates like the others.
+- **Grids drawn in full.** A Wijmo grid (subgrid or list) that holds more rows than it has drawn, because its box grew after it rendered, is redrawn with the same data and nothing fetched again. Each redraw is logged to the console (`[ModernUI] grid … redrawn`).
+- `ModernUI.diag()`: a JSON report (version, browser, window, settings, each grid's rows, drawn range and height, redraws) for problem reports. Run `copy(ModernUI.diag())` in the console.
+- Test tools:
+  - `-Channel msedge`.
+  - `-BrowserProfile <dir>`: a profile kept between runs (warm caches).
+  - `-ModernDir <dir>`.
+  - wjgrid, sitemapdom and v15 probes.
+
 ## 1.4.4
 
 - Server-file install: browsers could keep running an older modern.js after an update. Every release zip gave the files the same date, IIS builds its ETag from the file date, so a browser re-checking its cached copy was told it was still current. Now:

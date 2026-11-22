@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.4.4
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.5.0
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.4.4';
+    var VERSION = '1.5.0';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -109,6 +109,34 @@
         version: VERSION, active: !reason, reason: reason, host: HOST.mode || (PREVIEW ? 'preview' : 'server'),
         enable: function () { store.del('off'); store.del('off', true); store.set('optin', '1'); location.reload(); }
     };
+    // Turned off by the user (or not opted in yet): a button at the bottom of the site map turns it back on.
+    // Self-contained on purpose: nothing below this point runs while the classic look is on.
+    if ((reason === 'user' || reason === 'opt-in') && !PREVIEW && (CONFIG.userCanChange || {}).classic !== false) (function () {
+        var css = '#m-on-switch{display:flex;align-items:center;gap:10px;flex:none;box-sizing:border-box;width:calc(100% - 16px);margin:6px 8px;padding:8px 10px;' +
+            'border:1px solid rgb(0 0 0 / .12);border-radius:8px;background:#fff;color:#323130;font:600 13px/1.2 "Segoe UI",Tahoma,sans-serif;cursor:pointer;text-align:start;box-shadow:0 1px 2px rgb(0 0 0 / .06)}' +
+            '#m-on-switch:hover{background:#f5f4fb;border-color:#8b88c9}#m-on-switch:focus-visible{outline:2px solid #5b57c2;outline-offset:2px}' +
+            '#m-on-switch svg{flex:none;width:18px;height:18px;color:#5b57c2}#m-on-switch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+            '#m-on-switch.is-narrow{justify-content:center;padding:8px 0}#m-on-switch.is-narrow span{display:none}';
+        function persian() { var id = 0; try { id = W.Xrm.Utility.getGlobalContext().userSettings.languageId; } catch (e) { } return (id || +store.get('lcid')) === 1065; }
+        (function tick() {
+            var nav = D.querySelector('[data-id="navbar-container"]'), b = D.getElementById('m-on-switch');
+            if (nav && (!b || b.parentNode !== nav)) {
+                if (!D.getElementById('m-on-switch-css')) { var s = D.createElement('style'); s.id = 'm-on-switch-css'; s.textContent = css; (D.head || HTML).appendChild(s); }
+                if (!b) {
+                    var label = persian() ? 'استفاده از ظاهر جدید' : 'Use the new look';
+                    b = D.createElement('button'); b.type = 'button'; b.id = 'm-on-switch'; b.title = label; b.setAttribute('aria-label', label);
+                    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg><span></span>';
+                    b.querySelector('span').textContent = label;
+                    b.addEventListener('click', function () { W.ModernUI.enable(); });
+                }
+                var body = D.getElementById('siteMapPanelBodyDiv');   // right after the site map list: above the area switcher
+                nav.insertBefore(b, body && body.parentNode === nav ? body.nextSibling : null);
+            }
+            if (b && nav) b.classList.toggle('is-narrow', nav.getBoundingClientRect().width < 120);
+            setTimeout(tick, 1000);
+        })();
+    })();
     if (reason) return;
 
     var BASE = HOST.base || (function () {
@@ -131,7 +159,7 @@
             embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
             langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
-            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records'
+            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour'
         },
         fa: {
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
@@ -144,7 +172,7 @@
             embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
             language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
             langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم',
-            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر'
+            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه'
         }
     };
     function uiLangId() {
@@ -214,6 +242,70 @@
     }
     function reducedMotion() { return pref('motion') === 'reduced' || (mqMotion && mqMotion.matches); }
 
+    // Accents: a name from CONFIG.accents, or a #rrggbb colour turned into OKLCH hue + chroma (the lightness of each
+    // token stays the theme's, so text on the accent stays readable in light and dark).
+    function isHex(v) { return typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v); }
+    function hexToOklch(hex) {
+        var n = parseInt(hex.slice(1), 16);
+        var lin = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        var l = Math.cbrt(0.4122214708 * lin[0] + 0.5363325363 * lin[1] + 0.0514459929 * lin[2]);
+        var m = Math.cbrt(0.2119034982 * lin[0] + 0.6806995451 * lin[1] + 0.1073969566 * lin[2]);
+        var s = Math.cbrt(0.0883024619 * lin[0] + 0.2817188376 * lin[1] + 0.6299787005 * lin[2]);
+        var A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+        var h = Math.atan2(B, A) * 180 / Math.PI;
+        return { l: 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, c: Math.sqrt(A * A + B * B), h: h < 0 ? h + 360 : h };
+    }
+    function accentHC(v) {
+        if (!v) return null;
+        if (ACCENTS[v]) return { h: ACCENTS[v].h, c: ACCENTS[v].c };
+        if (!isHex(v)) return null;
+        var o = hexToOklch(v);
+        return { h: Math.round(o.h * 10) / 10, c: Math.round(Math.min(o.c, 0.2) * 1000) / 1000 };
+    }
+
+    function cssHex(c) {   // any CSS colour (oklch included) -> #rrggbb, for the colour picker's starting value
+        try {
+            var g = D.createElement('canvas').getContext('2d');
+            g.fillStyle = '#000'; g.fillStyle = String(c || '').trim(); g.fillRect(0, 0, 1, 1);
+            var d = g.getImageData(0, 0, 1, 1).data;
+            return '#' + [d[0], d[1], d[2]].map(function (v) { return (v < 16 ? '0' : '') + v.toString(16); }).join('');
+        } catch (e) { return ''; }
+    }
+    // Brand logo: a relative logoUrl is relative to this folder (where logo files are kept), not to the page.
+    function logoUrl() {
+        var u = String(CONFIG.brand.logoUrl || '');
+        if (!u || /^(data:|blob:|[a-z]+:\/\/|\/)/i.test(u)) return u;
+        try { return new URL(u, new URL(BASE, location.href)).href; } catch (e) { return u; }
+    }
+    // The tile behind the logo takes the logo's own background colour (brand.logoBackground: 'auto' reads it from the
+    // image corners, a CSS colour sets it, 'none' keeps the surface). Remembered, so the next loading screen has it at once.
+    function setLogoBg(c) {
+        if (c) { HTML.style.setProperty('--m-brand-bg', c); HTML.setAttribute('data-m-logo-bg', ''); }
+        else { HTML.style.removeProperty('--m-brand-bg'); HTML.removeAttribute('data-m-logo-bg'); }
+    }
+    function logoBackground(url) {
+        var opt = CONFIG.brand.logoBackground == null ? 'auto' : CONFIG.brand.logoBackground;
+        if (!opt || opt === 'none') return setLogoBg(null);
+        if (opt !== 'auto') return setLogoBg(String(opt));
+        var hsh = 5381; for (var i = 0; i < url.length; i++) hsh = ((hsh * 33) ^ url.charCodeAt(i)) >>> 0;
+        var key = 'logobg.' + hsh.toString(36), known = store.get(key);
+        if (known != null) setLogoBg(known);
+        if (logoBackground.url === url) return;
+        logoBackground.url = url;
+        var img = new Image();
+        img.onload = function () {
+            try {
+                var cv = D.createElement('canvas'); cv.width = cv.height = 48;
+                var g = cv.getContext('2d'); g.drawImage(img, 0, 0, 48, 48);
+                var px = [[1, 1], [46, 1], [1, 46], [46, 46]].map(function (p) { return g.getImageData(p[0], p[1], 1, 1).data; }), a = px[0];
+                var solid = px.every(function (d) { return d[3] > 230 && Math.abs(d[0] - a[0]) + Math.abs(d[1] - a[1]) + Math.abs(d[2] - a[2]) < 30; });
+                var col = solid ? 'rgb(' + a[0] + ' ' + a[1] + ' ' + a[2] + ')' : '';
+                store.set(key, col); setLogoBg(col);
+            } catch (e) { /* a cross-origin image cannot be read: keep the surface */ }
+        };
+        img.src = url;
+    }
+
     function applyTheme() {
         var mode = pref('theme');
         var dark = mode === 'dark' || (mode === 'system' && mqDark && mqDark.matches);
@@ -230,16 +322,18 @@
         HTML.setAttribute('data-m-forcedark', pref('forceDark') === 'on' ? 'on' : 'off');
         HTML.setAttribute('data-m-host', W.ModernUI.host);
         var ov = curApp(), userAccent = (CONFIG.userCanChange || {}).accent !== false ? store.get('accent') : null;
-        var acc = ACCENTS[userAccent] || ACCENTS[ov.accent] || ACCENTS[CONFIG.theme.accent] || ACCENTS[Object.keys(ACCENTS)[0]];
-        var hue = userAccent ? acc.h : ov.accentHue != null ? ov.accentHue : ov.accent ? acc.h : CONFIG.theme.accentHue != null ? CONFIG.theme.accentHue : acc.h;
-        var chroma = userAccent ? acc.c : ov.accentChroma != null ? ov.accentChroma : CONFIG.theme.accentChroma != null ? CONFIG.theme.accentChroma : acc.c;
+        // an accent is a name from the list or any #rrggbb colour (the colour picker): its hue and chroma drive every token
+        var userHC = accentHC(userAccent), ovHC = accentHC(ov.accent), cfgHC = accentHC(CONFIG.theme.accent) || accentHC(Object.keys(ACCENTS)[0]);
+        var hue = userHC ? userHC.h : ov.accentHue != null ? ov.accentHue : ovHC ? ovHC.h : CONFIG.theme.accentHue != null ? CONFIG.theme.accentHue : cfgHC.h;
+        var chroma = userHC ? userHC.c : ov.accentChroma != null ? ov.accentChroma : CONFIG.theme.accentChroma != null ? CONFIG.theme.accentChroma : (ovHC || cfgHC).c;
         HTML.style.setProperty('--m-h', String(hue));
         HTML.style.setProperty('--m-c', String(chroma));
         HTML.style.setProperty('--m-rs', String(CONFIG.theme.radius == null ? 1 : CONFIG.theme.radius));
         var name = CONFIG.brand.name || 'Dynamics 365';
         HTML.style.setProperty('--m-brand-name', JSON.stringify(name));
         HTML.style.setProperty('--m-brand-initial', JSON.stringify(CONFIG.brand.initial || name.charAt(0).toUpperCase()));
-        if (CONFIG.brand.logoUrl) { HTML.style.setProperty('--m-brand-logo', 'url("' + CONFIG.brand.logoUrl + '")'); HTML.setAttribute('data-m-logo', ''); }
+        var logo = logoUrl();
+        if (logo) { HTML.style.setProperty('--m-brand-logo', 'url("' + logo + '")'); HTML.setAttribute('data-m-logo', ''); logoBackground(logo); }
         var meta = D.querySelector('meta[name="theme-color"]');
         if (!meta && D.head) { meta = D.createElement('meta'); meta.name = 'theme-color'; D.head.appendChild(meta); }
         if (meta) meta.content = dark ? '#16151c' : '#f1f0f6';
@@ -251,23 +345,40 @@
     // Switch with an animation: a circle grows from the button that was clicked (View Transitions API).
     var lastPointer = null;
     D.addEventListener('pointerdown', function (e) { lastPointer = { x: e.clientX, y: e.clientY }; }, true);
+    // Reliability rules:
+    //   - a new switch while one is still animating finishes the old one first; only the latest one cleans up
+    //   - the new state is captured with CSS transitions off (otherwise the reveal shows colours half-way)
+    //   - keyboard clicks (no pointer position) start from the button itself
+    var vtCur = null, themingTimer = 0;
     function themed(change, origin) {
+        var run = function () { try { change(); } catch (e) { warn(e); } };
         var kind = CONFIG.theme.themeTransition || 'reveal';
-        if (kind === 'none' || reducedMotion()) { change(); return; }
+        if (kind === 'none' || reducedMotion() || D.visibilityState === 'hidden') { run(); return; }
         if (kind === 'reveal' && D.startViewTransition) {
+            if (vtCur) try { vtCur.skipTransition(); } catch (e) { }
             var p = origin || lastPointer || { x: innerWidth - 60, y: 24 };
+            p = { x: Math.min(Math.max(0, p.x), innerWidth), y: Math.min(Math.max(0, p.y), innerHeight) };
             var r = Math.hypot(Math.max(p.x, innerWidth - p.x), Math.max(p.y, innerHeight - p.y));
             HTML.style.setProperty('--m-vt-x', p.x + 'px'); HTML.style.setProperty('--m-vt-y', p.y + 'px'); HTML.style.setProperty('--m-vt-r', Math.ceil(r) + 'px');
             HTML.classList.add('m-vt');
             try {
-                var vt = D.startViewTransition(change);
-                vt.finished.then(function () { HTML.classList.remove('m-vt'); }, function () { HTML.classList.remove('m-vt'); });
+                var vt = D.startViewTransition(function () { HTML.classList.add('m-vt-run'); run(); });
+                vtCur = vt;
+                var done = function () { if (vtCur !== vt) return; vtCur = null; HTML.classList.remove('m-vt', 'm-vt-run'); };
+                vt.finished.then(done, done);
                 return;
-            } catch (e) { HTML.classList.remove('m-vt'); }
+            } catch (e) { vtCur = null; HTML.classList.remove('m-vt', 'm-vt-run'); }
         }
         HTML.classList.add('m-theming');
-        change();
-        setTimeout(function () { HTML.classList.remove('m-theming'); }, 520);
+        run();
+        clearTimeout(themingTimer);
+        themingTimer = setTimeout(function () { HTML.classList.remove('m-theming'); }, 520);
+    }
+    function originOf(evt) {
+        if (!evt) return null;
+        if (evt.clientX || evt.clientY) return { x: evt.clientX, y: evt.clientY };
+        var t = evt.currentTarget || evt.target, r = t && t.getBoundingClientRect && t.getBoundingClientRect();
+        return r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
     }
 
     /* =============================================================================================
@@ -848,14 +959,26 @@
         if (can.accent !== false) {
             sw = el('div', { class: 'm-swatches', role: 'radiogroup', 'aria-label': t('accent') });
             var auto = el('button', { type: 'button', class: 'm-swatch m-swatch-auto', title: t('appDefault'), 'aria-label': t('appDefault'), html: icon('sparkle') });
-            auto.addEventListener('click', function () { store.del('accent'); applyTheme(); refresh(); });
+            auto.addEventListener('click', function (e) { setAccent(null, e); });
             sw.appendChild(auto);
             Object.keys(ACCENTS).forEach(function (k) {
                 var a = ACCENTS[k];
                 var b = el('button', { type: 'button', class: 'm-swatch', title: accentName(k), 'aria-label': accentName(k), style: '--sw-h:' + a.h + ';--sw-c:' + a.c });
-                b._k = k; b.addEventListener('click', function () { setAccent(k); refresh(); });
+                b._k = k; b.addEventListener('click', function (e) { setAccent(k, e); });
                 sw.appendChild(b);
             });
+            // any colour: the browser's colour picker; the theme follows live while it is open, the pick is kept when it closes
+            var pick = el('input', { type: 'color', 'aria-label': t('customAccent'), title: t('customAccent') });
+            var custom = el('label', { class: 'm-swatch m-swatch-custom', title: t('customAccent'), html: icon('drop') }, [pick]);
+            custom._custom = true;
+            var live = 0;
+            pick.addEventListener('input', function () {
+                var v = pick.value;
+                if (live) cancelAnimationFrame(live);
+                live = requestAnimationFrame(function () { live = 0; store.set('accent', v.toLowerCase()); applyTheme(); refresh(); });
+            });
+            pick.addEventListener('change', function () { store.set('accent', pick.value.toLowerCase()); applyTheme(); refresh(); });
+            sw.appendChild(custom);
             section(t('accent'), sw);
         }
         if (can.density !== false) section(t('density'), seg('density', [{ v: 'comfortable', label: t('comfortable'), icon: 'rows' }, { v: 'compact', label: t('compact'), icon: 'list' }], function () { return pref('density'); }, function (v) { setPref('density', v); }));
@@ -886,7 +1009,13 @@
         D.body.appendChild(panel);
         function refresh() {
             segs.forEach(function (s) { s._refresh(); });
-            if (sw) { var cur = store.get('accent'); Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String(b._k ? b._k === cur : !cur)); }); }
+            if (sw) {
+                var cur = store.get('accent'), hex = isHex(cur);
+                Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String(b._custom ? hex : b._k ? b._k === cur : !cur)); });
+                var cs = sw.querySelector('.m-swatch-custom'), ci = cs && cs.querySelector('input');
+                if (cs) { if (hex) cs.style.setProperty('--sw', cur); else cs.style.removeProperty('--sw'); cs.classList.toggle('is-set', hex); }
+                if (ci && D.activeElement !== ci) ci.value = hex ? cur : cssHex(getComputedStyle(HTML).getPropertyValue('--m-accent')) || '#5b57c2';
+            }
             if (langSel && !langSel.options.length) loadLanguages().then(function (ls) {
                 langSel.innerHTML = '';
                 var cur = uiLangId();
@@ -929,13 +1058,15 @@
      * 14. Public setters
      * ============================================================================================= */
     function setTheme(m, evt) {
-        var origin = evt && evt.clientX != null ? { x: evt.clientX, y: evt.clientY } : null;
         store.set('theme', m);
-        themed(applyTheme, origin);
-        if (app) app.refresh();
+        themed(function () { applyTheme(); if (app) app.refresh(); }, originOf(evt));
     }
     function setPref(k, v) { store.set(k, v); applyTheme(); if (k === 'layout' || k === 'density' || k === 'font') { nudgeLayout(); setTimeout(layoutTools, 80); } if (app) app.refresh(); }
-    function setAccent(k) { if (ACCENTS[k]) store.set('accent', k); else store.del('accent'); themed(applyTheme); }
+    // k: a name from the accent list, a #rrggbb colour, or nothing (the app's default)
+    function setAccent(k, evt) {
+        if (ACCENTS[k] || isHex(k)) store.set('accent', isHex(k) ? k.toLowerCase() : k); else store.del('accent');
+        themed(function () { applyTheme(); if (app) app.refresh(); }, originOf(evt));
+    }
     function setClassic() { if (!PREVIEW) store.set('off', '1'); location.reload(); }
     function tokens() {
         var cs = getComputedStyle(HTML), out = {};
@@ -1178,6 +1309,55 @@
     }
 
     /* =============================================================================================
+     * 15c. Grids: a Wijmo grid (lists, subgrids) draws only the rows that fit the height it measured when it last
+     *      rendered. If its box grows afterwards without the grid noticing, the rows below stay undrawn until the
+     *      grid's Refresh. Such a grid is redrawn here: the same data, nothing is fetched again.
+     * ============================================================================================= */
+    var gridLog = [];
+    function gridState(h) {
+        var wj = W.wijmo, g = null;
+        try { g = wj && wj.Control && wj.Control.getControl(h); } catch (e) { }
+        if (!g || !g.rows || !g.viewRange) return null;
+        var root = h.querySelector('[wj-part="root"]') || h;
+        var hdr = 0; try { hdr = g.columnHeaders.height || 0; } catch (e) { }
+        var vr = g.viewRange, bottom = root.scrollTop + root.clientHeight - hdr, next = g.rows[vr.row2 + 1];
+        return {
+            g: g, rows: g.rows.length, items: g.collectionView && g.collectionView.items ? g.collectionView.items.length : null, view: [vr.row, vr.row2],
+            height: root.clientHeight, header: hdr, drawn: h.querySelectorAll('[wj-part="cells"] > .wj-row').length,
+            stale: g.rows.length > 0 && (vr.row < 0 || vr.row2 < 0 || !!(next && next.isVisible !== false && next.pos < bottom - 2))
+        };
+    }
+    function checkGrids() {
+        D.querySelectorAll('#mainContent .wj-flexgrid, [role="dialog"] .wj-flexgrid').forEach(function (h) {
+            if (!h.offsetParent) return;                                   // on a hidden tab
+            var s = gridState(h);
+            if (!s || !s.stale) return;
+            var now = Date.now(), tries = (h.__mHeal || []).filter(function (t) { return now - t < 10000; });
+            if (tries.length >= 3) return;                                 // never loop on a grid that will not change
+            h.__mHeal = tries.concat(now);
+            try { s.g.refresh(true); } catch (e) { warn(e); return; }
+            var id = (h.closest('[data-id^="dataSetRoot_"]') || h).getAttribute('data-id') || '';
+            gridLog.push({ at: new Date().toISOString(), grid: id, drawnRows: s.view[1] + 1, rows: s.rows, height: s.height });
+            if (gridLog.length > 20) gridLog.shift();
+            try { console.info('[ModernUI] grid ' + id + ' redrawn: ' + (s.view[1] + 1) + ' of ' + s.rows + ' rows were drawn'); } catch (e) { }
+        });
+    }
+    // ModernUI.diag(): what to send when something looks wrong - copy(ModernUI.diag()) in the browser console
+    function diag() {
+        var grids = [];
+        D.querySelectorAll('.wj-flexgrid').forEach(function (h) {
+            var s = gridState(h), root = h.closest('[data-id^="dataSetRoot_"]');
+            var pg = root && root.querySelector('[data-id="pagingText"]');
+            grids.push(s ? { grid: root ? root.getAttribute('data-id') : '', visible: !!h.offsetParent, rows: s.rows, items: s.items, view: s.view, drawn: s.drawn, height: s.height, header: s.header, stale: s.stale, paging: pg ? pg.textContent.trim() : '' } : { grid: root ? root.getAttribute('data-id') : '', control: false });
+        });
+        return JSON.stringify({
+            version: VERSION, host: W.ModernUI.host, browser: navigator.userAgent, url: location.pathname + location.search,
+            window: [innerWidth, innerHeight, W.devicePixelRatio], prefs: Object.keys(USERKEYS).reduce(function (o, k) { o[k] = store.get(k); return o; }, {}),
+            theme: ctx.theme, reducedMotion: !!(mqMotion && mqMotion.matches), viewTransitions: !!D.startViewTransition, grids: grids, redrawn: gridLog
+        }, null, 1);
+    }
+
+    /* =============================================================================================
      * 16. Shell decorations - outside React's tree, so re-renders never drop them
      * ============================================================================================= */
     var ready = false;
@@ -1261,6 +1441,7 @@
         });
         if (W.ResizeObserver) { var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) new ResizeObserver(function () { layoutTools(); }).observe(tbEl); }
         setInterval(function () { layoutTools(); syncFrames(); }, 1200);
+        setInterval(checkGrids, 700);
         if (CONFIG.features.lookupMore && W.MutationObserver) {   // lookup dropdowns open in flyouts added to <body>
             var lkQueued = false;
             new MutationObserver(function () { if (lkQueued) return; lkQueued = true; requestAnimationFrame(function () { lkQueued = false; decorateLookupFlyouts(); }); }).observe(D.body, { childList: true, subtree: true });
@@ -1315,7 +1496,7 @@
         on: on, off: off, register: register,
         addCommand: function (cmd) { W.ModernUI._commands.push(cmd); }, _commands: [],
         setTheme: setTheme, setAccent: setAccent, setDensity: function (d) { setPref('density', d); }, setPref: setPref,
-        openPalette: openPalette, openAppearance: openAppearance,
+        openPalette: openPalette, openAppearance: openAppearance, diag: diag,
         tokens: tokens, adoptInto: adoptInto,
         disable: setClassic, enable: function () { store.del('off'); store.del('off', true); store.set('optin', '1'); location.reload(); },
         rescan: rescanAll, relayout: function () { layoutTools(); nudgeLayout(); },

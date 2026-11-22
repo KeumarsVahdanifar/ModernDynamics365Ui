@@ -70,7 +70,7 @@ Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is 
 
 **Per user, either install:**
 - `?modernui=off` in the address bar gives the stock look in that tab; `?modernui=on` brings Modern UI back.
-- Appearance → **Use the classic look** turns it off in that browser.
+- Appearance → **Use the classic look** turns it off in that browser. While it is off, a **Use the new look** button at the bottom of the site map turns it back on (both installs).
 
 ## See it without installing anything
 
@@ -96,7 +96,7 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 - **Design system.** OKLCH tokens drive canvas, surfaces, text, borders, accent, semantic colours, radius, elevation and motion. One hue number rebrands everything.
 - **Light, dark and system themes.** Dynamics' own CSS (Fela, Fabric, the Wijmo grid, controls, `Styles.css`) is re-pointed to the tokens at runtime, so dark mode covers the whole app. Switching theme plays a circular reveal from the toggle (or a fade, or nothing: `themeTransition`).
 - **Dark embedded pages.** Optional dark mode for HTML web resources and other pages in iframes that have no dark style of their own (smart invert that keeps images and videos as they are). Users switch it in Appearance; admins set the default with `forceDark`.
-- **Accent per user and per app.** Eight presets (add your own), and `apps` gives each app its own colour.
+- **Accent per user and per app.** Eight presets (add your own), a colour picker for any colour, and `apps` gives each app its own colour. A picked colour keeps its hue and colourfulness; the lightness of each use (buttons, links, tints) stays the theme's, so text stays readable in light and dark.
 - **Appearance panel (theme designer).** Theme, accent, density, layout, font, motion, dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
 - **Command palette (Ctrl+K / Ctrl+Shift+P).** Recent records, every site-map entry of the app, live record search in the current table (Web API), actions (new, refresh, home, back, advanced find, settings, theme, density, accent, dark embedded pages).
 - **Look up more records.** Every lookup's dropdown ends with *Look up more records*. It opens the classic lookup dialog (Look for, Look in, Search, Show Only My Records, the view's columns, paging, New, Add, Cancel, Remove Value) in a modal, restyled with the theme, dark mode included.
@@ -122,7 +122,7 @@ Every value is optional; the file documents each one. The main groups:
 window.ModernUIConfig = {
   enabled: true, enabledOrgs: ['*'], disabledOrgs: [], enabledApps: ['*'], disabledApps: [],
   rollout: 'everyone',                 // or 'opt-in': users turn it on themselves (pilot on a shared org)
-  brand: { name: 'Dynamics 365', initial: '', logoUrl: '', pageTitleSuffix: '' },
+  brand: { name: 'Dynamics 365', initial: '', logoUrl: '', logoBackground: 'auto', pageTitleSuffix: '' },
   theme: { mode: 'system', accent: 'indigo', accentHue: null, accentChroma: null, density: 'comfortable',
            layout: 'inset', chrome: 'surface', font: 'vazirmatn', radius: 1, motion: 'full',
            themeTransition: 'reveal', forceDark: 'off', aliasColors: [], autoAliasOrgTheme: true },
@@ -140,6 +140,7 @@ window.ModernUIConfig = {
 
 - **The org theme's colours** (Settings → Themes): with `autoAliasOrgTheme` the runtime reads the default Theme record, and colours near its hues follow the accent. Add more in `aliasColors`.
 - **Branded top bar:** `chrome: 'brand'` gives an accent-tinted chrome instead of the neutral one.
+- **Logo:** `brand.logoUrl` is a square SVG/PNG; a plain file name (`'logo.svg'`) means a file next to modern.js. With `logoBackground: 'auto'` the logo tile, the loading screen's tint and its progress bar take the colour of the logo's corners (a logo with its own background looks seamless); set a CSS colour, or `'none'` for the plain surface.
 - **Per-page CSS hooks:** `<html>` carries `data-m-page` (dashboard, entitylist, entityrecord …), `data-m-etn`, `data-m-theme`, `data-m-density`, `data-m-layout`, `data-m-host` (`solution` / `server` / `preview`).
 - **Extensions** (your own CSS/JS per app, page or table):
 
@@ -153,7 +154,7 @@ extensions: [{
 }]
 ```
 
-- **Runtime API:** `ModernUI.setTheme('dark')`, `setAccent('teal')`, `setDensity('compact')`, `setPref('forceDark', 'on')`, `openPalette()`, `openAppearance()`, `openLookup('<control>')`, `register({...})`, `addCommand({ title, icon, run })`, `on('page' | 'theme' | 'ready', fn)`, `tokens()`, `relayout()`, `enable()` / `disable()`.
+- **Runtime API:** `ModernUI.setTheme('dark')`, `setAccent('teal')` or `setAccent('#0f7b6c')`, `setDensity('compact')`, `setPref('forceDark', 'on')`, `openPalette()`, `openAppearance()`, `openLookup('<control>')`, `register({...})`, `addCommand({ title, icon, run })`, `on('page' | 'theme' | 'ready', fn)`, `tokens()`, `relayout()`, `enable()` / `disable()`, `diag()` (a report to send when something looks wrong: `copy(ModernUI.diag())` in the browser console).
 - **Your HTML web resources** keep their own styles. To make one match the app, add:
   `if (parent.ModernUI && parent.ModernUI.adoptInto) parent.ModernUI.adoptInto(document);`
   It gives the page the tokens (`var(--m-accent)` …), the fonts and the current theme, and follows theme switches.

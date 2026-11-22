@@ -1,0 +1,5 @@
+# The loading screen as it looks before the shell is ready (forced back on after load).
+goto:pagetype=entitylist&etn=new_nurse
+wait:5000
+js:(() => { const e = document.getElementById('error-app-loading-indicator'); document.documentElement.classList.remove('m-ready'); if (e) { e.classList.remove('hideErrorBlock', 'centered'); e.style.display = 'flex'; e.style.zIndex = '99999'; } })()
+shot:splash

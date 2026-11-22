@@ -1,0 +1,12 @@
+# Nurse record, tab «مدارک»: subgrids (read-only). Run once normally and once with the classic look to compare.
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:6000
+nosave
+click:li[role="tab"]:text-is("مدارک")
+wait:2500
+shot:s1-docs-2s
+eval:evals/wjgrid.js
+wait:8000
+shot:s2-docs-10s
+eval:evals/wjgrid.js
