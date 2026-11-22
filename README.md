@@ -69,7 +69,7 @@ Verified on CRM 9.1.34.5: the managed import succeeds and the top-bar button is 
 - **Manual install:** copy `uclient\modern` to `CRMWeb\uclient\modern`. In `CRMWeb\uclient\main.htm`, add the line from `uclient\modern\INJECT.txt` just before `<!-- css -->`. Keep the file's UTF-8 BOM.
 
 **Per user, either install:**
-- `?modernui=off` in the address bar gives the stock look in that tab; `?modernui=on` brings Modern UI back.
+- `#modernui=off` at the end of the address gives the stock look in that tab; `#modernui=on` brings Modern UI back. Use `#`, not `?`: CRM's parameter filter answers an unknown `?modernui=` on main.aspx with an error page.
 - Appearance → **Use the classic look** turns it off in that browser. While it is off, a **Use the new look** button at the bottom of the site map turns it back on (both installs).
 
 ## See it without installing anything
@@ -101,6 +101,9 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 - **Accent per user and per app.** Eight presets (add your own), a colour picker for any colour, and `apps` gives each app its own colour. A picked colour is used exactly, in light and dark: buttons, selected items, the process bar, the letter tiles. Hover and tint shades are mixed from it. Text on it is white or near-black, whichever reads better. Links and the focus ring use it too, unless text in that colour would be unreadable on that theme's background (navy text on dark, yellow text on white); then they use the nearest lighter or darker shade of the same colour.
 - **Appearance panel (theme designer).** Theme, accent, density, font, motion (Full, Reduced, or System: the computer's "reduce motion" setting, which Remote Desktop and Windows with Animation effects off turn on), dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
 - **Command palette (Ctrl+K / Ctrl+Shift+P).** Recent records, every site-map entry of the app, live record search in the current table (Web API), actions (new, refresh, home, back, advanced find, settings, theme, density, accent, dark embedded pages).
+  - *Open this page in the classic interface* opens the same record, list or dashboard in the legacy web client in a new tab: the same deep link without the app, plus `forceClassic=1`.
+  - *Open this page in the standard Unified Interface* opens it in a new tab without Modern UI, for that tab only; the address is unchanged.
+  - Turn either off with `features.openInClassic` / `features.openInStandard`.
 - **Look up more records.** Every lookup's dropdown ends with *Look up more records*. It opens the classic lookup dialog (Look for, Look in, Search, Show Only My Records, the view's columns, paging, New, Add, Cancel, Remove Value) in a modal, restyled with the theme, dark mode included.
   - The dialog gets the field's tables, its default view, the text typed so far, and single or multiple selection (activity party fields).
   - It also gets the form's own custom filters. Form scripts add these in the field's PreSearch event, and they apply in the dialog as they do in the dropdown.

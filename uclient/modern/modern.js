@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.6.1
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.6.2
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -9,13 +9,13 @@
  *
  * Safety: switches on only where the config allows it, in browsers with modern CSS colour support, and
  * never when the user turned it off. Errors inside are caught; the worst case is the ordinary look.
- *   ?modernui=off / ?modernui=on in the address bar, or the "classic look" switch in Appearance.
+ *   #modernui=off / #modernui=on at the end of the address (this tab), or the "classic look" switch in Appearance.
  * Icons adapted from Feather Icons (MIT). Fonts: Vazirmatn, Inter (SIL Open Font License).
  */
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.6.1';
+    var VERSION = '1.6.2';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -44,7 +44,7 @@
         apps: {},
         userCanChange: { theme: true, accent: true, density: true, font: true, motion: true, forceDark: true, language: true, classic: true },
         language: 'auto', strings: {},
-        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true, fontEverywhere: true },
+        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true, fontEverywhere: true, openInClassic: true, openInStandard: true },
         themeFrames: ['#AppLandingPage'],
         extensions: []
     };
@@ -71,8 +71,12 @@
         del: function (k, s) { try { (s ? sessionStorage : localStorage).removeItem('modernui.' + k); } catch (e) { } }
     };
     var qs = location.search || '';
-    if (/[?&]modernui=(0|off|false)\b/i.test(qs)) store.set('off', '1', true);
-    if (/[?&]modernui=(1|on|true)\b/i.test(qs)) { store.del('off', true); store.del('off'); store.set('optin', '1'); }
+    // #modernui=off / #modernui=on after the address: this tab only / back on. (After '#': CRM's parameter filter
+    // rejects unknown ?parameters on main.aspx with an error page, so a ?modernui= only works where the server allows it.)
+    var sw = qs + (location.hash || '');
+    if (/[?&#]modernui=(0|off|false)\b/i.test(sw)) store.set('off', '1', true);
+    if (/[?&#]modernui=(1|on|true)\b/i.test(sw)) { store.del('off', true); store.del('off'); store.set('optin', '1'); }
+    if (/^#modernui=\w+$/i.test(location.hash || '')) try { history.replaceState(history.state, '', location.href.replace(/#.*$/, '')); } catch (e) { }
 
     function supported() {
         try { return !!(W.CSS && CSS.supports('color', 'oklch(0.5 0.1 200)') && CSS.supports('selector(:has(a))') && W.MutationObserver && W.WeakSet); } catch (e) { return false; }
@@ -159,7 +163,7 @@
             embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
             langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
-            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour', fontsBuiltIn: 'Built in', fontsComputer: 'On this computer', moreFonts: 'More fonts on this computer…',
+            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour', openClassic: 'Open this page in the classic interface', openStandard: 'Open this page in the standard Unified Interface', fontsBuiltIn: 'Built in', fontsComputer: 'On this computer', moreFonts: 'More fonts on this computer…',
             fontSample: 'Aa Bb Cc 0123 · نمونهٔ متن فارسی ۱۲۳',
             motionHint: 'Your computer asks for less motion (Windows: Settings > Accessibility > Visual effects > Animation effects), so animations are off. Choose Full to keep them.'
         },
@@ -174,7 +178,7 @@
             embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
             language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
             langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم',
-            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه', fontsBuiltIn: 'داخلی', fontsComputer: 'روی این رایانه', moreFonts: 'قلم‌های بیشتر روی این رایانه…',
+            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه', openClassic: 'باز کردن این صفحه در رابط کلاسیک', openStandard: 'باز کردن این صفحه در رابط یکپارچهٔ استاندارد', fontsBuiltIn: 'داخلی', fontsComputer: 'روی این رایانه', moreFonts: 'قلم‌های بیشتر روی این رایانه…',
             fontSample: 'نمونهٔ متن فارسی ۱۲۳ · Aa Bb Cc 0123',
             motionHint: 'رایانهٔ شما حرکت کمتر خواسته است (ویندوز: Settings > Accessibility > Visual effects > Animation effects)، پس انیمیشن‌ها خاموش‌اند. برای داشتن آن‌ها «کامل» را انتخاب کنید.'
         }
@@ -771,7 +775,8 @@
         contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/>',
         type: '<path d="M5 7V5h14v2M9 19h6M12 5v14"/>',
         panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16"/><rect x="11" y="8" width="7" height="8" rx="1.5"/>',
-        x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'
+        x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+        external: '<path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
     };
     function icon(name, cls) {
         return '<svg class="m-ic ' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (IC[name] || IC.sparkle) + '</svg>';
@@ -890,6 +895,9 @@
             var a = [], can = CONFIG.userCanChange || {}, dark = ctx.theme === 'dark';
             if (can.theme !== false) a.push({ title: t('switchTheme', { t: t(dark ? 'light' : 'dark') }), icon: dark ? 'sun' : 'moon', run: function () { setTheme(dark ? 'light' : 'dark'); }, kw: 'theme dark light پوسته تیره روشن' });
             if (ctx.etn) a.push({ title: t('newRecord', { e: ctx.etnLabel || ctx.etn }), icon: 'plus', run: function () { newRecord(ctx.etn); }, kw: 'new create جدید ایجاد' });
+            // the same page in another interface, in a new tab (this tab stays as it is); each can be turned off in the settings
+            if (CONFIG.features.openInClassic !== false && !PREVIEW) a.push({ title: t('openClassic'), icon: 'external', run: openInClassic, kw: 'classic web client legacy old open tab کلاسیک قدیمی' });
+            if (CONFIG.features.openInStandard !== false && !PREVIEW) a.push({ title: t('openStandard'), icon: 'external', run: openInStandard, kw: 'standard original stock unified interface uci without modern open tab استاندارد یکپارچه اصلی' });
             // the client's own search page (on a narrow top bar its button gives way to this palette)
             a.push({ title: t('searchRecords'), icon: 'globe', run: function () { if (!clickEl('button[data-id="searchLauncher"]')) searchAll(''); }, kw: 'search find records جستجو رکورد', hideEmpty: HTML.getAttribute('data-m-tools') !== 'end' });
             a.push({ title: t('refresh'), icon: 'refresh', run: function () { if (!clickEl('[data-id$="RefreshModernButton"]')) location.reload(); }, kw: 'refresh reload تازه' });
@@ -919,7 +927,7 @@
                 .map(function (a) { a.s = Math.max(score(a.title, q), q && norm(a.kw || '').indexOf(q) >= 0 ? 40 : 0); return a; })
                 .filter(function (a) { return a.s > 0; }).sort(function (a, b) { return q ? b.s - a.s : 0; });
             if (q && q.length >= 2) act.push({ title: t('searchAll', { q: input.value.trim() }), icon: 'globe', run: function () { searchAll(input.value.trim()); } });
-            if (act.length) groups.push({ title: t('actions'), items: act.slice(0, q ? 8 : 9) });
+            if (act.length) groups.push({ title: t('actions'), items: act.slice(0, q ? 8 : 11) });
             draw(groups);
             if (q.length >= 2 && ctx.etn && CONFIG.features.recordSearch) searchRecords(input.value.trim(), seq, groups);
         }
@@ -1207,6 +1215,26 @@
         themed(function () { applyTheme(); if (app) app.refresh(); }, originOf(evt));
     }
     function setClassic() { if (!PREVIEW) store.set('off', '1'); location.reload(); }
+    // This page's address with some parameters dropped and others added (a record, list, dashboard… keeps its own parameters)
+    function pageUrl(drop, add) {
+        var kept = (location.search || '').slice(1).split('&').filter(function (kv) {
+            if (!kv) return false;
+            var k = ''; try { k = decodeURIComponent(kv.split('=')[0]).toLowerCase(); } catch (e) { }
+            return drop.indexOf(k) < 0;
+        });
+        return location.pathname + '?' + kept.concat(add).join('&');
+    }
+    // the classic web client takes the same deep-link parameters (etn, pagetype, id, viewid…) without the app
+    function openInClassic() { W.open(pageUrl(['appid', 'forceuci', 'forceclassic', 'modernui'], ['forceClassic=1']), '_blank'); }
+    // The new tab gets Modern UI's "off for this tab" mark in its own session storage before the page loads (a blank
+    // same-origin tab first, then the page): CRM rejects unknown address parameters, so the address stays as it is.
+    function openInStandard() {
+        var url = pageUrl(['modernui'], []), w = null;
+        try { w = W.open('about:blank', '_blank'); } catch (e) { }
+        if (!w) { W.open(url + '#modernui=off', '_blank'); return; }
+        try { w.sessionStorage.setItem('modernui.off', '1'); w.location.replace(url); }
+        catch (e) { w.location.replace(url + '#modernui=off'); }
+    }
     function tokens() {
         var cs = getComputedStyle(HTML), out = {};
         ['chrome', 'panel', 'canvas', 'surface', 'surface-2', 'surface-3', 'divider', 'border', 'text', 'text-2', 'text-3', 'accent', 'accent-soft', 'accent-strong', 'link', 'danger', 'success', 'warning', 'radius', 'radius-lg', 'shadow-sm', 'shadow-md', 'font'].forEach(function (k) { out[k] = cs.getPropertyValue('--m-' + k).trim(); });
@@ -1712,7 +1740,7 @@
         on: on, off: off, register: register,
         addCommand: function (cmd) { W.ModernUI._commands.push(cmd); }, _commands: [],
         setTheme: setTheme, setAccent: setAccent, setDensity: function (d) { setPref('density', d); }, setPref: setPref,
-        openPalette: openPalette, openAppearance: openAppearance, diag: diag,
+        openPalette: openPalette, openAppearance: openAppearance, diag: diag, openInClassic: openInClassic, openInStandard: openInStandard,
         // ModernUI.reset(): forget this browser's Modern UI choices and remembered data (theme, accent, recent records, org colours) and reload
         reset: function () { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('modernui.') === 0) localStorage.removeItem(k); }); Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('modernui.') === 0) sessionStorage.removeItem(k); }); } catch (e) { } location.reload(); },
         tokens: tokens, adoptInto: adoptInto,

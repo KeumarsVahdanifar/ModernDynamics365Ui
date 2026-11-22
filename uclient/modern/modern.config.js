@@ -14,7 +14,7 @@ window.ModernUIConfig = {
     disabledOrgs: [],
     enabledApps: ['*'],               // app unique names, ids or display names; '*' = every app
     disabledApps: [],
-    rollout: 'everyone',              // 'everyone' | 'opt-in' (users turn it on themselves: ?modernui=on
+    rollout: 'everyone',              // 'everyone' | 'opt-in' (users turn it on themselves: #modernui=on
                                       //  or the Appearance button) - good for a pilot on a shared org
 
     /* ------------------------------------------------------------------ brand */
@@ -88,7 +88,9 @@ window.ModernUIConfig = {
         pageTransitions: true,        // soft fade when a page opens
         lookupMore: true,             // "Look up more records" under every lookup's results: the classic lookup dialog, themed
         splash: true,                 // branded loading screen (server-file install only)
-        fontEverywhere: true          // the chosen font also in same-origin embedded pages (HTML web resources, classic pages)
+        fontEverywhere: true,         // the chosen font also in same-origin embedded pages (HTML web resources, classic pages)
+        openInClassic: true,          // "Open this page in the classic interface" in the command palette (new tab, legacy web client)
+        openInStandard: true          // "Open this page in the standard Unified Interface" in the command palette (new tab without Modern UI)
     },
 
     /* ------------------------------------------------------------------ Microsoft pages in iframes that get the theme */

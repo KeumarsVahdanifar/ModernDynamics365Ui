@@ -1,0 +1,5 @@
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:3000
+nosave
+eval:evals/popups.js

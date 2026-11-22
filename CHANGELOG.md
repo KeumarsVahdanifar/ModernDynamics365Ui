@@ -8,6 +8,16 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.6.2
+
+- **Open this page in another interface** (command palette, Ctrl+K):
+  - *Open this page in the classic interface*: the same record, list or dashboard in the legacy web client, in a new tab (the same deep link without the app, plus `forceClassic=1`; checked on a record, a list view and the dashboards).
+  - *Open this page in the standard Unified Interface*: the same page in a new tab without Modern UI, for that tab only. The address stays unchanged; the tab gets its "off" mark before the page loads.
+  - Each can be turned off: `features.openInClassic`, `features.openInStandard`. A command that is off is not shown.
+- **Fixed: `?modernui=off` / `?modernui=on` gave an error page.** CRM's parameter filter rejects unknown `?parameters` on main.aspx. The switch now goes after `#`: `#modernui=off` (that tab) and `#modernui=on`. README, settings comments and the install script message are updated.
+- The palette shows up to 11 actions before you type (was 9).
+- Test tools: palitems, popups (opens the new tabs and inspects them), classicpage probes.
+
 ## 1.6.1
 
 - **Dark mode contrast.**

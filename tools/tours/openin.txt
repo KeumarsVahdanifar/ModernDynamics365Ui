@@ -1,0 +1,30 @@
+# Palette: "Open this page in the classic interface" / "... standard Unified Interface"; addresses; config off hides them.
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:4000
+nosave
+js:window.open = function (u) { window.__opened = u; return null; }
+key:Control+k
+wait:800
+eval:evals/palitems.js
+shot:palette-empty
+type:classic
+wait:600
+shot:palette-classic
+key:Enter
+wait:600
+eval:evals/palitems.js
+key:Control+k
+wait:600
+type:standard
+wait:600
+key:Enter
+wait:600
+eval:evals/palitems.js
+js:(() => { ModernUI.config.features.openInClassic = false; ModernUI.config.features.openInStandard = false; })()
+key:Control+k
+wait:600
+type:open this page
+wait:600
+eval:evals/palitems.js
+key:Escape

@@ -108,4 +108,4 @@ foreach ($srv in $Server) {
         }
     } finally { Remove-PSSession $s }
 }
-if (-not $DryRun) { 'Done. Open an app and press Ctrl+F5 once. Add ?modernui=off to the URL to compare with the stock look.' }
+if (-not $DryRun) { 'Done. Open an app and press Ctrl+F5 once. Add #modernui=off to the end of the address to compare with the stock look (that tab only).' }

@@ -1,0 +1,11 @@
+gourl:main.aspx?appid=50e684e0-6b18-a733-aa59-18650736bfe1&pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745#modernui=off
+wait:3000
+eval:evals/palitems.js
+shot:standard-tab
+js:location.reload()
+wait:9000
+eval:evals/palitems.js
+js:window.__opened = null; window.open = (function (orig) { return function (u, n) { window.__opened = u; return orig.call(window, u, n); }; })(window.open)
+js:location.hash = "modernui=on"; location.reload()
+wait:10000
+eval:evals/palitems.js

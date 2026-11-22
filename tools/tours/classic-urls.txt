@@ -1,0 +1,13 @@
+# Classic web client deep links (forceClassic=1, no appid): record, list, dashboard.
+gourl:main.aspx?forceClassic=1&etn=new_nurse&pagetype=entityrecord&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+wait:9000
+eval:evals/classicpage.js
+shot:classic-record
+gourl:main.aspx?forceClassic=1&etn=new_nurse&pagetype=entitylist&viewid=f525cff8-cbaf-4e1d-a161-f4787afb5fa3&viewType=1039
+wait:9000
+eval:evals/classicpage.js
+shot:classic-list
+gourl:main.aspx?forceClassic=1&pagetype=dashboard
+wait:9000
+eval:evals/classicpage.js
+shot:classic-dashboard
