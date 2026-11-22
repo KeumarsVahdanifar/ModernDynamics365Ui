@@ -91,13 +91,15 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
   - The selected site-map item is a raised pill with an accent marker.
   - Tabs are pills, header fields are chips, the business process flow is a stepper in the accent colour.
   - The app selector is a rounded pill; the area switcher is a card.
-  - `layout: 'flat'` gives an edge-to-edge page instead.
-- **Typography.** Vazirmatn (Latin + Persian/Arabic) by default, with its metrics matched to Segoe UI so the client's own layout keeps its line boxes. Inter and the system font are options.
+  - `layout: 'flat'` in the settings gives an edge-to-edge page instead (an admin choice; users cannot change it).
+- **Typography.** Vazirmatn (Latin + Persian/Arabic) by default, with its metrics matched to Segoe UI so the client's own layout keeps its line boxes.
+  - The **font picker** offers Vazirmatn and Inter (built in), Segoe UI, and the fonts found on the computer: common Windows fonts and Persian fonts such as Tahoma, Calibri, IRANSans, B Nazanin. *More fonts on this computer…* lists every installed font (Chrome and Edge ask permission once). Persian text falls back to Vazirmatn when the chosen font has no Persian letters.
+  - The font applies to every text: the client's CSS (every text font, not only Segoe UI), form fields, inline styles, and same-origin embedded pages such as HTML web resources and classic pages (`features.fontEverywhere`). Icon fonts and code fonts keep theirs.
 - **Design system.** OKLCH tokens drive canvas, surfaces, text, borders, accent, semantic colours, radius, elevation and motion. One hue number rebrands everything.
 - **Light, dark and system themes.** Dynamics' own CSS (Fela, Fabric, the Wijmo grid, controls, `Styles.css`) is re-pointed to the tokens at runtime, so dark mode covers the whole app. Switching theme plays a circular reveal from the toggle (or a fade, or nothing: `themeTransition`).
 - **Dark embedded pages.** Optional dark mode for HTML web resources and other pages in iframes that have no dark style of their own (smart invert that keeps images and videos as they are). Users switch it in Appearance; admins set the default with `forceDark`.
 - **Accent per user and per app.** Eight presets (add your own), a colour picker for any colour, and `apps` gives each app its own colour. A picked colour is used exactly, in light and dark: buttons, selected items, the process bar, the letter tiles. Hover and tint shades are mixed from it. Text on it is white or near-black, whichever reads better. Links and the focus ring use it too, unless text in that colour would be unreadable on that theme's background (navy text on dark, yellow text on white); then they use the nearest lighter or darker shade of the same colour.
-- **Appearance panel (theme designer).** Theme, accent, density, layout, font, motion (Full, Reduced, or System: the computer's "reduce motion" setting, which Remote Desktop and Windows with Animation effects off turn on), dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
+- **Appearance panel (theme designer).** Theme, accent, density, font, motion (Full, Reduced, or System: the computer's "reduce motion" setting, which Remote Desktop and Windows with Animation effects off turn on), dark embedded pages and the **CRM language**: it lists the languages enabled on the organisation and changes the user's UI language (then reloads). Each item can be locked with `userCanChange`.
 - **Command palette (Ctrl+K / Ctrl+Shift+P).** Recent records, every site-map entry of the app, live record search in the current table (Web API), actions (new, refresh, home, back, advanced find, settings, theme, density, accent, dark embedded pages).
 - **Look up more records.** Every lookup's dropdown ends with *Look up more records*. It opens the classic lookup dialog (Look for, Look in, Search, Show Only My Records, the view's columns, paging, New, Add, Cancel, Remove Value) in a modal, restyled with the theme, dark mode included.
   - The dialog gets the field's tables, its default view, the text typed so far, and single or multiple selection (activity party fields).
@@ -128,7 +130,7 @@ window.ModernUIConfig = {
            themeTransition: 'reveal', forceDark: 'off', aliasColors: [], autoAliasOrgTheme: true },
   accents: { indigo: { h: 268, c: 0.17, en: 'Indigo', fa: 'نیلی' }, /* … */ },
   apps: { 'MyApp': { accent: 'teal' }, 'LegacyApp': { disabled: true } },
-  userCanChange: { theme: true, accent: true, density: true, layout: true, font: true, motion: true,
+  userCanChange: { theme: true, accent: true, density: true, font: true, motion: true,
                    forceDark: true, language: true, classic: true },
   language: 'auto', strings: { en: { search: 'Find…' } },
   features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true,
@@ -175,7 +177,7 @@ original/                untouched copy of the server's uclient folder, for comp
 ## How it works (for maintainers)
 
 1. The runtime starts from `main.htm` (server file) or from the top-bar enable rule (solution). It exits and leaves Dynamics untouched when the org or app isn't enabled, the browser lacks OKLCH / `:has()` support (older than Chrome/Edge 111), or the user turned it off. Errors inside are caught.
-2. **Stylesheet remapper.** It walks every same-origin stylesheet and patches `CSSStyleSheet.insertRule` (Fela and Fabric add rules through it), and watches new `<style>`/`<link>` elements. Each colour declaration is classified by property, lightness and hue and replaced with a token: Dynamics blues → accent, greys → surface/text/border, the navy header → chrome, error reds → danger. `Segoe UI` becomes `var(--m-font)`. High-contrast rules are skipped.
+2. **Stylesheet remapper.** It walks every same-origin stylesheet and patches `CSSStyleSheet.insertRule` (Fela and Fabric add rules through it), and watches new `<style>`/`<link>` elements. Each colour declaration is classified by property, lightness and hue and replaced with a token: Dynamics blues → accent, greys → surface/text/border, the navy header → chrome, error reds → danger. Every text font (icon and monospace fonts excepted) becomes `var(--m-font)`. High-contrast rules are skipped.
 3. `modern.css` shapes components through stable hooks only (`data-id`, `id`, ARIA roles), never Fela's generated class names. It never changes widths inside command bars (the client measures them to decide what goes into the overflow menu), and after anything that changes sizes the runtime asks the client to re-measure.
 4. The palette, the appearance panel and the top-bar tools live outside React's tree, so re-renders never remove them. They hide while a modal dialog is open.
 

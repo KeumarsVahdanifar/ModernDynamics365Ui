@@ -33,9 +33,9 @@ window.ModernUIConfig = {
         accentHue: null,              // ... or an exact OKLCH hue 0-360 (overrides the preset)
         accentChroma: null,           // colourfulness 0.02 (grey) - 0.2 (vivid); null = the preset's
         density: 'comfortable',       // 'comfortable' | 'compact'
-        layout: 'inset',              // 'inset' = the page floats in the chrome | 'flat'
+        layout: 'inset',              // 'inset' = the page floats in the chrome | 'flat' (set here only: users cannot change it)
         chrome: 'surface',            // top bar + sidebar: 'surface' (neutral) | 'brand' (accent-tinted)
-        font: 'vazirmatn',            // 'vazirmatn' (Latin + Persian/Arabic) | 'inter' | 'system' (Segoe UI)
+        font: 'vazirmatn',            // 'vazirmatn' (Latin + Persian/Arabic) | 'inter' | 'system' (Segoe UI) | any installed font's name, e.g. 'Tahoma'
         radius: 1,                    // corner scale: 0 = square, 1 = default, 1.5 = extra round
         motion: 'full',               // 'full' = animate unless the computer asks for less motion | 'reduced'; users pick Full / Reduced / System
         themeTransition: 'reveal',    // switching light/dark: 'reveal' (circle from the button) | 'fade' | 'none'
@@ -66,7 +66,7 @@ window.ModernUIConfig = {
 
     /* ------------------------------------------------------------------ what users may change */
     userCanChange: {
-        theme: true, accent: true, density: true, layout: true, font: true, motion: true,
+        theme: true, accent: true, density: true, font: true, motion: true,
         forceDark: true,
         language: true,               // the CRM UI language (lists the languages enabled on the org)
         classic: true                 // "Use the classic look" switch
@@ -87,7 +87,8 @@ window.ModernUIConfig = {
         slashToSearch: true,          // "/" focuses the grid search box
         pageTransitions: true,        // soft fade when a page opens
         lookupMore: true,             // "Look up more records" under every lookup's results: the classic lookup dialog, themed
-        splash: true                  // branded loading screen (server-file install only)
+        splash: true,                 // branded loading screen (server-file install only)
+        fontEverywhere: true          // the chosen font also in same-origin embedded pages (HTML web resources, classic pages)
     },
 
     /* ------------------------------------------------------------------ Microsoft pages in iframes that get the theme */

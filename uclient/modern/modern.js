@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.5.2
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.6.0
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.5.2';
+    var VERSION = '1.6.0';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -42,9 +42,9 @@
             graphite: { h: 260, c: 0.025, en: 'Graphite', fa: 'گرافیتی' }
         },
         apps: {},
-        userCanChange: { theme: true, accent: true, density: true, layout: true, font: true, motion: true, forceDark: true, language: true, classic: true },
+        userCanChange: { theme: true, accent: true, density: true, font: true, motion: true, forceDark: true, language: true, classic: true },
         language: 'auto', strings: {},
-        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true },
+        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true, fontEverywhere: true },
         themeFrames: ['#AppLandingPage'],
         extensions: []
     };
@@ -159,7 +159,8 @@
             embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
             langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
-            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour',
+            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour', fontsBuiltIn: 'Built in', fontsComputer: 'On this computer', moreFonts: 'More fonts on this computer…',
+            fontSample: 'Aa Bb Cc 0123 · نمونهٔ متن فارسی ۱۲۳',
             motionHint: 'Your computer asks for less motion (Windows: Settings > Accessibility > Visual effects > Animation effects), so animations are off. Choose Full to keep them.'
         },
         fa: {
@@ -173,7 +174,8 @@
             embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
             language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
             langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم',
-            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه',
+            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه', fontsBuiltIn: 'داخلی', fontsComputer: 'روی این رایانه', moreFonts: 'قلم‌های بیشتر روی این رایانه…',
+            fontSample: 'نمونهٔ متن فارسی ۱۲۳ · Aa Bb Cc 0123',
             motionHint: 'رایانهٔ شما حرکت کمتر خواسته است (ویندوز: Settings > Accessibility > Visual effects > Animation effects)، پس انیمیشن‌ها خاموش‌اند. برای داشتن آن‌ها «کامل» را انتخاب کنید.'
         }
     };
@@ -233,7 +235,30 @@
         var vv = function () { HTML.style.setProperty('--m-vvh', Math.round(W.visualViewport.height) + 'px'); };
         vv(); W.visualViewport.addEventListener('resize', vv);
     }
-    var USERKEYS = { theme: 'theme', accent: 'accent', density: 'density', layout: 'layout', font: 'font', motion: 'motion', forceDark: 'forceDark' };
+    // what users can choose in Appearance (layout is the admin's: CONFIG.theme.layout, floating by default)
+    var USERKEYS = { theme: 'theme', accent: 'accent', density: 'density', font: 'font', motion: 'motion', forceDark: 'forceDark' };
+    var BUILTIN_FONTS = { vazirmatn: 'Vazirmatn', inter: 'Inter', system: 'Segoe UI' };
+    function cleanFamily(f) { return String(f || '').replace(/["'\\;{}<>()]/g, '').replace(/\s+/g, ' ').trim().slice(0, 80); }
+    // Fonts offered from this computer when installed (common Windows fonts and Persian fonts), plus every installed
+    // family once the user allows "More fonts on this computer" (Chrome / Edge local font access)
+    var FONT_CANDIDATES = ['Tahoma', 'Arial', 'Calibri', 'Aptos', 'Segoe UI Variable Text', 'Bahnschrift', 'Candara', 'Corbel', 'Verdana', 'Trebuchet MS',
+        'Georgia', 'Cambria', 'Times New Roman', 'Microsoft Sans Serif', 'IRANSans', 'IRANSansX', 'IRANYekan', 'IRANYekanX', 'Yekan Bakh', 'Shabnam', 'Sahel',
+        'Samim', 'Parastoo', 'Estedad', 'Dana', 'Peyda', 'B Nazanin', 'B Yekan', 'B Mitra', 'B Lotus', 'B Koodak', 'B Titr', 'Noto Sans Arabic', 'Noto Naskh Arabic', 'Arial Unicode MS'];
+    var localFamilies = null, detectedFonts = null;
+    function fontInstalled(name) {
+        var g = fontInstalled.g || (fontInstalled.g = D.createElement('canvas').getContext('2d'));
+        var s = 'mmmmmmmmmmlli1WwQ@# سلام پرستار ۱۲۳';
+        return ['monospace', 'serif', 'sans-serif'].some(function (b) {
+            g.font = '64px ' + b; var w0 = g.measureText(s).width;
+            g.font = '64px "' + name + '", ' + b; return Math.abs(g.measureText(s).width - w0) > 0.5;
+        });
+    }
+    function computerFonts() {
+        if (!detectedFonts) detectedFonts = FONT_CANDIDATES.filter(function (f) { try { return fontInstalled(f); } catch (e) { return false; } });
+        var all = detectedFonts.concat(localFamilies || []), seen = {};
+        return all.filter(function (f) { var k = f.toLowerCase(); if (seen[k] || k === 'segoe ui' || /^(vazirmatn|inter)$/.test(k) || ICON_FONT.test(f)) return false; seen[k] = 1; return true; })
+            .sort(function (a, b) { return a.localeCompare(b); });
+    }
     function curApp() { return appOverride([ctx.appId, ctx.appUnique, ctx.appName]); }
     function pref(name) {
         var can = CONFIG.userCanChange || {};
@@ -363,7 +388,11 @@
         HTML.setAttribute('data-m-chrome', pref('chrome') || 'surface');
         HTML.setAttribute('data-m-motion', reducedMotion() ? 'reduced' : 'full');
         HTML.setAttribute('data-m-lang', lang());
-        HTML.setAttribute('data-m-font', pref('font') || 'vazirmatn');
+        // font: 'vazirmatn' | 'inter' | 'system' (built in), or any installed font's family name (the font picker)
+        var font = pref('font') || 'vazirmatn', builtIn = BUILTIN_FONTS.hasOwnProperty(font);
+        HTML.setAttribute('data-m-font', builtIn ? font : 'custom');
+        if (builtIn) HTML.style.removeProperty('--m-font');
+        else HTML.style.setProperty('--m-font', '"' + cleanFamily(font) + '", "Vazirmatn", "Segoe UI", system-ui, sans-serif');
         HTML.setAttribute('data-m-layout', pref('layout') || 'inset');
         HTML.setAttribute('data-m-forcedark', pref('forceDark') === 'on' ? 'on' : 'off');
         HTML.setAttribute('data-m-host', W.ModernUI.host);
@@ -519,7 +548,17 @@
         tokenCache[key] = out;
         return out;
     }
-    var ICON_FONT = /mdl2|symbol|icon|crmmdl|d365shell|fabric|codicon/i;
+    // Fonts: every text font becomes the chosen one (var(--m-font)); icon fonts and code (monospace) fonts keep theirs.
+    var ICON_FONT = /mdl2|symbol|icon|crmmdl|d365shell|fabric|codicon|awesome|glyph|material|wingdings|webdings|marlett/i;
+    var MONO_FONT = /mono|consolas|courier|cascadia|menlo/i;
+    function fontDecl(st) {
+        var ff = st.getPropertyValue('font-family');
+        if (!ff || ff.indexOf('var(') >= 0 || ICON_FONT.test(ff) || MONO_FONT.test(ff) || /^\s*(inherit|initial|unset|revert|revert-layer)\s*$/i.test(ff)) return;
+        var w = /semibold/i.test(ff) ? '600' : /semilight/i.test(ff) ? '350' : /light/i.test(ff) ? '300' : /bold|black/i.test(ff) ? '700' : '';
+        var pr = st.getPropertyPriority('font-family');
+        st.setProperty('font-family', 'var(--m-font)', pr);
+        if (w && (!st.getPropertyValue('font-weight') || /^(400|normal)$/.test(st.getPropertyValue('font-weight')))) st.setProperty('font-weight', w, pr);
+    }
     function processStyle(st) {
         for (var p in COLOR_PROPS) {
             var v = st.getPropertyValue(p);
@@ -529,14 +568,19 @@
         }
         var bs = st.getPropertyValue('box-shadow');
         if (bs && /rgb\(255, 255, 255\)/.test(bs)) st.setProperty('box-shadow', bs.replace(/rgb\(255, 255, 255\)/g, 'var(--m-surface)'), st.getPropertyPriority('box-shadow'));
-        var ff = st.getPropertyValue('font-family');
-        if (ff && /segoe/i.test(ff) && !ICON_FONT.test(ff)) {
-            var w = /semibold/i.test(ff) ? '600' : /semilight/i.test(ff) ? '350' : /light/i.test(ff) ? '300' : /bold|black/i.test(ff) ? '700' : '';
-            var pr = st.getPropertyPriority('font-family');
-            st.setProperty('font-family', 'var(--m-font)', pr);
-            if (w && (!st.getPropertyValue('font-weight') || /^(400|normal)$/.test(st.getPropertyValue('font-weight')))) st.setProperty('font-weight', w, pr);
+        fontDecl(st);
+    }
+    // embedded pages that are not themed (web resources, classic pages): only their fonts change
+    var fontSeen = new WeakSet();
+    function fontOnlyRules(list) {
+        for (var i = 0; i < list.length; i++) {
+            var r = list[i];
+            if (fontSeen.has(r)) continue;
+            fontSeen.add(r);
+            try { if (r.type === 1 && r.style) fontDecl(r.style); if (r.cssRules && r.cssRules.length) fontOnlyRules(r.cssRules); } catch (e) { }
         }
     }
+    function fontOnlySheet(ss) { if (!ss || skipSheet(ss)) return; var rs; try { rs = ss.cssRules; } catch (e) { return; } fontOnlyRules(rs); }
     function processRules(rules) {
         if (!rules) return;
         for (var i = 0; i < rules.length; i++) {
@@ -1036,8 +1080,38 @@
             section(t('accent'), sw);
         }
         if (can.density !== false) section(t('density'), seg('density', [{ v: 'comfortable', label: t('comfortable'), icon: 'rows' }, { v: 'compact', label: t('compact'), icon: 'list' }], function () { return pref('density'); }, function (v) { setPref('density', v); }));
-        if (can.layout !== false) section(t('layout'), seg('layout', [{ v: 'inset', label: t('floating'), icon: 'panel' }, { v: 'flat', label: t('flat'), icon: 'sidebar' }], function () { return pref('layout'); }, function (v) { setPref('layout', v); }));
-        if (can.font !== false) section(t('font'), seg('font', [{ v: 'vazirmatn', label: 'Vazirmatn' }, { v: 'inter', label: 'Inter' }, { v: 'system', label: t('systemFont') }], function () { return pref('font'); }, function (v) { setPref('font', v); }));
+        var fontSel = null, fontSample = null;
+        if (can.font !== false) {
+            fontSel = el('select', { class: 'm-select m-font-select', 'aria-label': t('font') });
+            fontSample = el('div', { class: 'm-font-sample', text: t('fontSample') });
+            fontSel.addEventListener('change', function () {
+                var v = fontSel.value;
+                if (v === '__more') { moreFonts(); return; }
+                setPref('font', v);
+            });
+            section(t('font'), fontSel);
+            parts.push(fontSample);
+        }
+        // every installed family (asks the browser once; Chrome / Edge show a permission prompt)
+        function moreFonts() {
+            W.queryLocalFonts().then(function (list) {
+                var fams = {}; list.forEach(function (f) { if (f && f.family) fams[f.family] = 1; });
+                localFamilies = Object.keys(fams);
+                fillFonts();
+            }, function () { fillFonts(); });
+        }
+        function fillFonts() {
+            if (!fontSel) return;
+            var cur = pref('font') || 'vazirmatn', html = [];
+            function opt(v, label, fam) { return '<option value="' + v.replace(/"/g, '&quot;') + '" style="font-family:&quot;' + cleanFamily(fam) + '&quot;, sans-serif">' + label.replace(/</g, '&lt;') + '</option>'; }
+            html.push('<optgroup label="' + t('fontsBuiltIn') + '">' + opt('vazirmatn', 'Vazirmatn', 'Vazirmatn') + opt('inter', 'Inter', 'Inter') + '</optgroup>');
+            var mine = computerFonts();
+            if (!BUILTIN_FONTS.hasOwnProperty(cur) && mine.indexOf(cur) < 0) mine.unshift(cur);   // a font chosen earlier stays listed
+            html.push('<optgroup label="' + t('fontsComputer') + '">' + opt('system', 'Segoe UI', 'Segoe UI') + mine.map(function (f) { return opt(f, f, f); }).join('') + '</optgroup>');
+            if (W.queryLocalFonts && !localFamilies) html.push('<option value="__more">' + t('moreFonts') + '</option>');
+            fontSel.innerHTML = html.join('');
+            fontSel.value = cur;
+        }
         if (can.motion !== false) {
             var mseg = seg('motion', [{ v: 'full', label: t('full'), icon: 'motion' }, { v: 'reduced', label: t('reduced'), icon: 'power' }, { v: 'system', label: t('system'), icon: 'monitor' }], motionChoice,
                 function (v) { if (v === 'system') { store.del('motion'); applyTheme(); if (app) app.refresh(); } else setPref('motion', v); });
@@ -1069,6 +1143,11 @@
         D.body.appendChild(panel);
         function refresh() {
             segs.forEach(function (s) { s._refresh(); });
+            if (fontSel) {
+                if (!fontSel.options.length) fillFonts();
+                else if (D.activeElement !== fontSel) fontSel.value = pref('font') || 'vazirmatn';
+                fontSample.style.fontFamily = getComputedStyle(HTML).getPropertyValue('--m-font');
+            }
             if (sw) {
                 var cur = store.get('accent'), hex = isHex(cur);
                 Array.prototype.forEach.call(sw.children, function (b) { b.setAttribute('aria-pressed', String(b._custom ? hex : b._k ? b._k === cur : !cur)); });
@@ -1160,7 +1239,7 @@
         var h = d.documentElement;
         ['data-m-theme', 'data-m-density', 'data-m-font', 'data-m-motion', 'data-m-lang', 'data-m-chrome'].forEach(function (a) { h.setAttribute(a, HTML.getAttribute(a) || ''); });
         h.classList.add('m-on', 'm-ready', 'm-frame');
-        ['--m-h', '--m-c', '--m-rs'].concat(EXACT_VARS).forEach(function (v) { var x = HTML.style.getPropertyValue(v); if (x) h.style.setProperty(v, x); else h.style.removeProperty(v); });
+        ['--m-h', '--m-c', '--m-rs', '--m-font'].concat(EXACT_VARS).forEach(function (v) { var x = HTML.style.getPropertyValue(v); if (x) h.style.setProperty(v, x); else h.style.removeProperty(v); });
         h.toggleAttribute('data-m-exact', HTML.hasAttribute('data-m-exact'));
         if (!d.getElementById('m-frame-css')) {
             var s;
@@ -1199,6 +1278,35 @@
             if (!f.__mFdHooked) { f.__mFdHooked = true; f.addEventListener('load', function () { forceDarkFrame(f, ctx.theme === 'dark' && pref('forceDark') === 'on'); }); }
             forceDarkFrame(f, fd);
         });
+        if (CONFIG.features.fontEverywhere !== false) D.querySelectorAll('iframe').forEach(function (f) {
+            if (!f.__mFontHooked) { f.__mFontHooked = true; f.addEventListener('load', function () { f.__mFontSheets = -1; fontFrame(f); }); }
+            fontFrame(f);
+        });
+    }
+    // The chosen font in same-origin embedded pages that are not themed (HTML web resources, classic pages, dialogs):
+    // their font declarations follow it, nothing else of theirs changes. Icon and code fonts are kept.
+    var INLINE_FONT_RULE = '[style*="font-family" i]:not([style*="mdl2" i]):not([style*="symbol" i]):not([style*="icon" i]):not([style*="awesome" i]):not([style*="glyph" i]):not([style*="mono" i]):not([style*="consolas" i]):not([style*="courier" i]):not([style*="wingdings" i]){font-family:var(--m-font)!important}';
+    function fontFaces() {   // our @font-face rules with absolute font URLs (the frame's own address is elsewhere)
+        if (fontFaces.css) return fontFaces.css;
+        var link = D.getElementById('m-css'), sh = link && link.sheet, out = '';
+        if (!sh) return '';
+        try {
+            Array.prototype.forEach.call(sh.cssRules, function (r) {
+                if (r.type !== 5) return;
+                out += r.cssText.replace(/url\("?([^")]+)"?\)/g, function (m, u) { try { return 'url("' + (/^data:/.test(u) ? u : new URL(u, sh.href || location.href).href) + '")'; } catch (e) { return m; } }) + '\n';
+            });
+        } catch (e) { return ''; }
+        return (fontFaces.css = out);
+    }
+    function fontFrame(f) {
+        var d; try { d = f.contentDocument; } catch (e) { return; }
+        if (!d || !d.head || !d.documentElement || d.getElementById('m-frame-css') || d.documentElement.hasAttribute('data-m-adopted')) return;   // themed pages have it already
+        var stack = getComputedStyle(HTML).getPropertyValue('--m-font').trim();
+        var css = fontFaces() + ':root{--m-font:' + stack + '}body,input,textarea,select{font-family:var(--m-font)}' + INLINE_FONT_RULE;
+        var s = d.getElementById('m-font-frame');
+        if (!s) { s = d.createElement('style'); s.id = 'm-font-frame'; s.setAttribute('data-m-skip', ''); d.head.insertBefore(s, d.head.firstChild); }
+        if (s.textContent !== css) s.textContent = css;
+        if (d.styleSheets.length !== f.__mFontSheets) { f.__mFontSheets = d.styleSheets.length; Array.prototype.forEach.call(d.styleSheets, fontOnlySheet); }
     }
 
     /* =============================================================================================

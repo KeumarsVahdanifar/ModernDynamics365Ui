@@ -1,0 +1,6 @@
+# The chosen font inside an HTML web resource (same-origin iframe, not themed).
+js:ModernUI.setPref('font', 'Tahoma')
+goto:pagetype=webresource&webresourceName=op_/nrm/pages/nrm.tasks.kanban.html
+wait:9000
+eval:evals/fontcheck.js
+shot:font-webresource

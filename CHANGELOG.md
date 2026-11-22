@@ -8,6 +8,23 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.6.0
+
+- **Font picker.** Appearance → Font is a list:
+  - Vazirmatn and Inter (built in);
+  - Segoe UI and the fonts found on this computer (common Windows fonts, and Persian fonts such as Tahoma, IRANSans, B Nazanin);
+  - *More fonts on this computer…*, which lists every installed font (Chrome and Edge ask permission once).
+
+  A sample line shows the choice. Persian text falls back to Vazirmatn when the chosen font has no Persian letters. Admins can also set `theme.font` to any installed font's name.
+- **The font applies to every text.**
+  - Every text font in the client's CSS follows the choice, not only Segoe UI.
+  - So do form fields, inline `font-family` styles, and same-origin embedded pages: HTML web resources and classic pages, only their fonts (`features.fontEverywhere`, on by default).
+  - Icon fonts and monospace (code) fonts keep theirs.
+  - Checked on a form, a list and an HTML web resource: every visible text uses the chosen font.
+- **Layout is no longer a user choice.** The page is always floating; `theme.layout` stays an admin setting. An earlier user choice of Flat is ignored.
+- Motion keeps Full / Reduced / System.
+- Test tools: fontcheck probe (the font of every visible text, frames included).
+
 ## 1.5.2
 
 - **Animations off without telling you.** When the computer asks for less motion, Modern UI turned every animation off, even with Motion set to Full. Browsers report this when Windows has Settings > Accessibility > Visual effects > Animation effects off (common on Remote Desktop and virtual machines). The theme switch was then instant.

@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.5.2)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.6.0)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -118,6 +118,9 @@
 }
 :root.m-on[data-m-font="inter"] { --m-font: "Inter", "Vazirmatn", "Segoe UI", system-ui, sans-serif; }
 :root.m-on[data-m-font="system"] { --m-font: "Segoe UI", "Vazirmatn", system-ui, sans-serif; }
+/* the chosen font everywhere: form fields (they do not inherit) and inline styles; icon and code fonts keep theirs */
+.m-on :is(input, textarea, select, optgroup) { font-family: var(--m-font); }
+.m-on body [style*="font-family" i]:not([style*="mdl2" i]):not([style*="symbol" i]):not([style*="icon" i]):not([style*="awesome" i]):not([style*="glyph" i]):not([style*="mono" i]):not([style*="consolas" i]):not([style*="courier" i]):not([style*="wingdings" i]) { font-family: var(--m-font) !important; }
 
 :root.m-on[data-m-theme="dark"] {
   --m-accent: oklch(0.7 calc(var(--m-c) * 0.9) var(--m-h));
@@ -579,6 +582,7 @@
 .m-field-label { display: flex; align-items: center; gap: 6px; }
 .m-field-label .m-ic { width: 14px; height: 14px; }
 .m-field-hint { font-size: 11.5px; color: var(--m-text-3); margin: 6px 2px 0; line-height: 1.5; }
+.m-font-sample { margin-top: 8px; padding: 8px 10px; border-radius: var(--m-radius-sm); background: var(--m-surface-2); color: var(--m-text); font-size: 14px; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-select {
   width: 100%; height: 36px; padding: 0 10px; border-radius: var(--m-radius); border: 1px solid var(--m-border); background: var(--m-surface); color: var(--m-text);
   font: 500 13.5px/1 var(--m-font); cursor: pointer; transition: border-color var(--m-dur) var(--m-ease), box-shadow var(--m-dur) var(--m-ease);

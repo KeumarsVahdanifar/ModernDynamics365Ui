@@ -1,0 +1,18 @@
+# Font picker: Appearance (no Layout), pick Tahoma, every text in the chosen font (form + list, frames included).
+goto:pagetype=entityrecord&etn=new_nurse&id=f41f6615-9f0e-4470-9142-5d748dfc3745
+waitfor:[data-id="header_title"]
+wait:5000
+nosave
+click:#m-appearance-btn
+wait:800
+shot:font-panel
+js:(() => { const s = document.querySelector('.m-font-select'); s.value = 'Tahoma'; s.dispatchEvent(new Event('change', { bubbles: true })); })()
+shot:font-tahoma-panel
+key:Escape
+eval:evals/fontcheck.js
+shot:font-tahoma-form
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+eval:evals/fontcheck.js
+js:ModernUI.setPref('font', 'vazirmatn')
+eval:evals/fontcheck.js
