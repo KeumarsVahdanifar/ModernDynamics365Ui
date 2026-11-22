@@ -18,6 +18,7 @@ param(
     [string]$Channel = '',                               # browser: chrome (default) or msedge
     [string]$BrowserProfile = '',                               # browser profile folder kept between runs (warm caches)
     [string]$ModernDir = '',                            # serve /uclient/modern/ from another folder (default: the repository's uclient/modern)
+    [switch]$ReducedMotion,                            # the browser reports "reduce motion" (Windows Animation effects off)
     [double]$Dpr = 0,                                     # display scaling, e.g. 1.25
     [string]$UserSettings = '',                           # e.g. PagingLimit=250 (what the client receives, test browser only)                                 # phone, iphone, iphone-se, phone-landscape, tablet, tablet-landscape, ipad
     [string]$CredentialFile = "$HOME\.dataverse\ifd.cred",
@@ -36,6 +37,7 @@ if ($Dpr) { $a += @('--dpr', $Dpr) }
 if ($Channel) { $a += @('--channel', $Channel) }
 if ($BrowserProfile) { $a += @('--profile', $BrowserProfile) }
 if ($ModernDir) { $a += @('--modern', $ModernDir) }
+if ($ReducedMotion) { $a += '--reduced-motion' }
 if ($UserSettings) { $a += @('--usersettings', $UserSettings) }
 if ($Off) { $a += '--off' }; if ($Solution) { $a += '--solution' }; if ($Rtl) { $a += '--rtl' }; if ($Headed) { $a += '--headed' }; if ($KeepOpen) { $a += '--keep-open' }
 try { & node @a } finally { Remove-Item Env:DVXRM_PASS -ErrorAction SilentlyContinue }

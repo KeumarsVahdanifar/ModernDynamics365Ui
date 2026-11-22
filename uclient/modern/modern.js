@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.5.1
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.5.2
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.5.1';
+    var VERSION = '1.5.2';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -159,7 +159,8 @@
             embedded: 'Dark embedded pages', embeddedHint: 'Web resources and other embedded pages', off: 'Off', on: 'On',
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
             langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
-            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour'
+            close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour',
+            motionHint: 'Your computer asks for less motion (Windows: Settings > Accessibility > Visual effects > Animation effects), so animations are off. Choose Full to keep them.'
         },
         fa: {
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
@@ -172,7 +173,8 @@
             embedded: 'صفحه‌های تعبیه‌شدهٔ تیره', embeddedHint: 'وب‌ریسورس‌ها و صفحه‌های داخل فرم', off: 'خاموش', on: 'روشن',
             language: 'زبان', languageHint: 'زبان CRM شما عوض می‌شود و برنامه دوباره بار می‌شود.', reloading: 'در حال ذخیره…',
             langFailed: 'زبان عوض نشد.', toggleForceDark: 'صفحه‌های تعبیه‌شدهٔ تیره: {s}', systemFont: 'سیستم',
-            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه'
+            close: 'بستن', searchRecords: 'جستجوی رکوردها', lookupMore: 'جستجوی رکوردهای بیشتر', customAccent: 'رنگ دلخواه',
+            motionHint: 'رایانهٔ شما حرکت کمتر خواسته است (ویندوز: Settings > Accessibility > Visual effects > Animation effects)، پس انیمیشن‌ها خاموش‌اند. برای داشتن آن‌ها «کامل» را انتخاب کنید.'
         }
     };
     function uiLangId() {
@@ -240,7 +242,15 @@
         var cfgName = name === 'theme' ? 'mode' : name;
         return userVal || ov[cfgName] || ov[name] || CONFIG.theme[cfgName];
     }
-    function reducedMotion() { return pref('motion') === 'reduced' || (mqMotion && mqMotion.matches); }
+    // Motion: the user's explicit Full / Reduced wins; otherwise (System) the computer's 'reduce motion' setting decides.
+    // CONFIG.theme.motion 'reduced' makes Reduced the default; 'full' (or 'system') follows the computer.
+    function motionChoice() {
+        var u = (CONFIG.userCanChange || {}).motion !== false ? store.get('motion') : null;
+        if (u === 'full' || u === 'reduced') return u;
+        var ov = curApp();
+        return (ov.motion || CONFIG.theme.motion) === 'reduced' ? 'reduced' : 'system';
+    }
+    function reducedMotion() { var m = motionChoice(); return m === 'reduced' || (m === 'system' && !!(mqMotion && mqMotion.matches)); }
 
     // Accents: a name from CONFIG.accents, or a #rrggbb colour turned into OKLCH hue + chroma (the lightness of each
     // token stays the theme's, so text on the accent stays readable in light and dark).
@@ -380,6 +390,7 @@
         syncFrames();
     }
     if (mqDark && mqDark.addEventListener) mqDark.addEventListener('change', function () { if (pref('theme') === 'system') themed(applyTheme); });
+    if (mqMotion && mqMotion.addEventListener) mqMotion.addEventListener('change', function () { applyTheme(); if (app) app.refresh(); });
 
     // Switch with an animation: a circle grows from the button that was clicked (View Transitions API).
     var lastPointer = null;
@@ -392,7 +403,7 @@
     function themed(change, origin) {
         var run = function () { try { change(); } catch (e) { warn(e); } };
         var kind = CONFIG.theme.themeTransition || 'reveal', t0 = Date.now();
-        var rec = { at: new Date().toISOString().slice(11, 23), kind: kind, motion: pref('motion'), osReducedMotion: !!(mqMotion && mqMotion.matches), overlapped: !!vtCur };
+        var rec = { at: new Date().toISOString().slice(11, 23), kind: kind, motion: motionChoice(), osReducedMotion: !!(mqMotion && mqMotion.matches), overlapped: !!vtCur };
         switchLog.push(rec); if (switchLog.length > 10) switchLog.shift();
         if (kind === 'none' || reducedMotion() || D.visibilityState === 'hidden') { rec.mode = 'instant'; run(); return; }
         if (kind === 'reveal' && D.startViewTransition) {
@@ -1027,7 +1038,13 @@
         if (can.density !== false) section(t('density'), seg('density', [{ v: 'comfortable', label: t('comfortable'), icon: 'rows' }, { v: 'compact', label: t('compact'), icon: 'list' }], function () { return pref('density'); }, function (v) { setPref('density', v); }));
         if (can.layout !== false) section(t('layout'), seg('layout', [{ v: 'inset', label: t('floating'), icon: 'panel' }, { v: 'flat', label: t('flat'), icon: 'sidebar' }], function () { return pref('layout'); }, function (v) { setPref('layout', v); }));
         if (can.font !== false) section(t('font'), seg('font', [{ v: 'vazirmatn', label: 'Vazirmatn' }, { v: 'inter', label: 'Inter' }, { v: 'system', label: t('systemFont') }], function () { return pref('font'); }, function (v) { setPref('font', v); }));
-        if (can.motion !== false) section(t('motion'), seg('motion', [{ v: 'full', label: t('full'), icon: 'motion' }, { v: 'reduced', label: t('reduced'), icon: 'power' }], function () { return pref('motion'); }, function (v) { setPref('motion', v); }));
+        if (can.motion !== false) {
+            var mseg = seg('motion', [{ v: 'full', label: t('full'), icon: 'motion' }, { v: 'reduced', label: t('reduced'), icon: 'power' }, { v: 'system', label: t('system'), icon: 'monitor' }], motionChoice,
+                function (v) { if (v === 'system') { store.del('motion'); applyTheme(); if (app) app.refresh(); } else setPref('motion', v); });
+            section(t('motion'), mseg, t('motionHint'));
+            var mhint = parts[parts.length - 1], mref = mseg._refresh;   // the hint shows only while the computer is what turns animations off
+            mseg._refresh = function () { mref(); mhint.hidden = !(mqMotion && mqMotion.matches) || motionChoice() !== 'system'; };
+        }
         if (can.forceDark !== false) section(t('embedded'), seg('forceDark', [{ v: 'off', label: t('off'), icon: 'sun' }, { v: 'on', label: t('on'), icon: 'contrast' }], function () { return pref('forceDark') === 'on' ? 'on' : 'off'; }, function (v) { setPref('forceDark', v); }), t('embeddedHint'));
         var langSel = null, langStatus = null;
         if (can.language !== false) {
@@ -1412,7 +1429,7 @@
         return JSON.stringify({
             version: VERSION, host: W.ModernUI.host, browser: navigator.userAgent, url: location.pathname + location.search,
             window: [innerWidth, innerHeight, W.devicePixelRatio], stored: stored, remap: remap,
-            theme: ctx.theme, reducedMotion: !!(mqMotion && mqMotion.matches), viewTransitions: !!D.startViewTransition, htmlClass: HTML.className,
+            theme: ctx.theme, motion: motionChoice(), osReducedMotion: !!(mqMotion && mqMotion.matches), animations: !reducedMotion(), viewTransitions: !!D.startViewTransition, htmlClass: HTML.className,
             accent: { h: HTML.style.getPropertyValue('--m-h'), c: HTML.style.getPropertyValue('--m-c'), exact: HTML.style.getPropertyValue('--m-ax') || null, rendered: getComputedStyle(HTML).getPropertyValue('--m-accent').trim() },
             themeSwitches: switchLog, grids: grids, redrawn: gridLog
         }, null, 1);

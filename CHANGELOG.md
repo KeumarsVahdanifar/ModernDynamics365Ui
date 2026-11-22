@@ -8,6 +8,14 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.5.2
+
+- **Animations off without telling you.** When the computer asks for less motion, Modern UI turned every animation off, even with Motion set to Full. Browsers report this when Windows has Settings > Accessibility > Visual effects > Animation effects off (common on Remote Desktop and virtual machines). The theme switch was then instant.
+  - Motion now has **Full**, **Reduced** and **System**. System, the default, follows the computer, and the panel says so when the computer is what turns animations off. Full keeps animations whatever the computer asks.
+  - A change of the computer's setting applies at once.
+- `ModernUI.diag()` reports the motion choice, the computer's setting and whether animations run.
+- Test tools: `-ReducedMotion`.
+
 ## 1.5.1
 
 - **Picked colours are exact.** A `#rrggbb` accent (the colour picker, `theme.accent`, `apps.<app>.accent`, `setAccent()`) is now used as-is in light and dark. Before, only its hue and colourfulness were kept, so dark colours came out lighter.

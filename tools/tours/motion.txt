@@ -1,0 +1,16 @@
+# Computer asks for less motion: System follows it (instant switch, hint shown); Full overrides it (reveal).
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+click:.m-theme-btn
+wait:1200
+eval:evals/diag.js
+click:#m-appearance-btn
+wait:600
+shot:motion-system
+click:.m-appearance .m-seg[aria-label="Motion"] .m-seg-btn:nth-child(1)
+wait:600
+shot:motion-full
+key:Escape
+click:.m-theme-btn
+wait:1200
+eval:evals/diag.js

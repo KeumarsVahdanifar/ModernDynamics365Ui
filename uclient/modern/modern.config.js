@@ -37,7 +37,7 @@ window.ModernUIConfig = {
         chrome: 'surface',            // top bar + sidebar: 'surface' (neutral) | 'brand' (accent-tinted)
         font: 'vazirmatn',            // 'vazirmatn' (Latin + Persian/Arabic) | 'inter' | 'system' (Segoe UI)
         radius: 1,                    // corner scale: 0 = square, 1 = default, 1.5 = extra round
-        motion: 'full',               // 'full' | 'reduced' (the OS "reduce motion" setting always wins)
+        motion: 'full',               // 'full' = animate unless the computer asks for less motion | 'reduced'; users pick Full / Reduced / System
         themeTransition: 'reveal',    // switching light/dark: 'reveal' (circle from the button) | 'fade' | 'none'
         forceDark: 'off',             // dark mode for embedded pages (HTML web resources, iframes) that
                                       //  have no dark style of their own: 'off' | 'on' (smart invert)

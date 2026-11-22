@@ -17,6 +17,7 @@
  *        [--usersettings PagingLimit=250]  merge into the user settings the client receives (test browser only)
  *        [--device phone|iphone|iphone-se|phone-landscape|tablet|tablet-landscape|ipad|<Playwright device>]
  *                           real phone/tablet emulation (mobile user agent, touch, pixel ratio, viewport)
+ *        [--reduced-motion]  the browser reports "reduce motion" (Windows: Animation effects off)
  *        [--profile <dir>]   keep the browser profile between runs (warm caches, like an everyday browser)
  *        [--width 1600 --height 1000] [--dpr 1.25] [--headed] [--keep-open] [--prefix name-]
  *
@@ -104,7 +105,8 @@ function layoutCheck() {
         ...(arg('dpr', '') ? { deviceScaleFactor: +arg('dpr') } : {}),   // display scaling, e.g. 1.25
         ignoreHTTPSErrors: true,
         serviceWorkers: rtl ? 'block' : 'allow',
-        colorScheme: theme === 'dark' ? 'dark' : 'light'
+        colorScheme: theme === 'dark' ? 'dark' : 'light',
+        ...(flag('reduced-motion') ? { reducedMotion: 'reduce' } : {})   // the computer asks for less motion (Windows Animation effects off)
     };
     const ctx = profile
         ? await chromium.launchPersistentContext(path.resolve(profile), { channel: arg('channel', 'chrome'), headless: !flag('headed'), ...ctxOpts })
