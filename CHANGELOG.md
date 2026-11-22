@@ -8,6 +8,22 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.5.1
+
+- **Picked colours are exact.** A `#rrggbb` accent (the colour picker, `theme.accent`, `apps.<app>.accent`, `setAccent()`) is now used as-is in light and dark. Before, only its hue and colourfulness were kept, so dark colours came out lighter.
+  - Hover and tint shades are mixed from the colour itself.
+  - Text on it, and the letter tiles, are white or near-black, whichever reads better.
+  - Links and the focus ring use the colour unless text in it would be unreadable on that theme. Then they use the nearest readable shade of the same colour.
+  - Embedded themed pages (the classic lookup dialog, the apps page) get the same colours.
+  - The preset swatches are unchanged.
+- `ModernUI.diag()` now also lists:
+  - the last theme switches: reveal, fade or instant, start and finish times, why one was skipped;
+  - the data this browser keeps;
+  - how many of the client's colour rules follow the theme;
+  - the rendered accent.
+- `ModernUI.reset()`: forgets this browser's Modern UI choices and remembered data (theme, accent, recent records, org colours, logo colour) and reloads. It shows whether a problem comes from stored data, without a new browser profile.
+- Test tools: theme-switch screencast recorder (vtrec), fingerprint, accent-exact and diag probes.
+
 ## 1.5.0
 
 - **Any accent colour.** The accent row in Appearance ends with a colour picker. The theme follows live while the picker is open. The colour's hue and colourfulness drive every accent token, and the theme keeps the lightness for readable text. `theme.accent`, `apps.<app>.accent` and `setAccent()` take `#rrggbb` too.

@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.5.0
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.5.1
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.5.0';
+    var VERSION = '1.5.1';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -263,6 +263,42 @@
         return { h: Math.round(o.h * 10) / 10, c: Math.round(Math.min(o.c, 0.2) * 1000) / 1000 };
     }
 
+    // OKLCH -> #rrggbb (clipped to sRGB), WCAG contrast, and the exact-accent variables
+    function oklchHex(L, C, H) {
+        var a = C * Math.cos(H * Math.PI / 180), b = C * Math.sin(H * Math.PI / 180);
+        var l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3), m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3), s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3);
+        var rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s];
+        return '#' + rgb.map(function (v) {
+            v = Math.min(1, Math.max(0, v)); v = v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+            var x = Math.round(v * 255); return (x < 16 ? '0' : '') + x.toString(16);
+        }).join('');
+    }
+    function luminance(hex) {
+        var n = parseInt(hex.slice(1), 16);
+        var c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    function contrast(x, y) { var a = luminance(x), b = luminance(y); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); }
+    // the colour itself when text in it reads on bg (4.5:1), else the nearest lighter/darker shade of it that does
+    function readableOn(hex, bg, dir) {
+        if (contrast(hex, bg) >= 4.5) return hex;
+        var o = hexToOklch(hex), out = hex;
+        for (var L = o.l, i = 0; i < 50 && contrast(out, bg) < 4.5; i++) { L = Math.min(1, Math.max(0, L + dir * 0.02)); out = oklchHex(L, o.c, o.h); }
+        return out;
+    }
+    var EXACT_VARS = ['--m-ax', '--m-ax-on', '--m-ax-link-l', '--m-ax-link-d', '--m-ax-shift-l', '--m-ax-shift-d'];
+    function setExactAccent(hex) {
+        if (!isHex(hex)) { EXACT_VARS.forEach(function (v) { HTML.style.removeProperty(v); }); HTML.removeAttribute('data-m-exact'); return; }
+        hex = hex.toLowerCase();
+        var L = hexToOklch(hex).l, light = '#ffffff', dark = '#1d1c24';   // the light and dark surfaces
+        HTML.style.setProperty('--m-ax', hex);
+        HTML.style.setProperty('--m-ax-on', contrast(hex, '#ffffff') >= contrast(hex, '#16151c') ? '#ffffff' : '#16151c');
+        HTML.style.setProperty('--m-ax-link-l', readableOn(hex, light, -1));
+        HTML.style.setProperty('--m-ax-link-d', readableOn(hex, dark, 1));
+        HTML.style.setProperty('--m-ax-shift-l', L < 0.32 ? 'white' : 'black');   // hover: darker, or lighter for very dark colours
+        HTML.style.setProperty('--m-ax-shift-d', L > 0.8 ? 'black' : 'white');
+        HTML.setAttribute('data-m-exact', '');
+    }
     function cssHex(c) {   // any CSS colour (oklch included) -> #rrggbb, for the colour picker's starting value
         try {
             var g = D.createElement('canvas').getContext('2d');
@@ -328,6 +364,9 @@
         var chroma = userHC ? userHC.c : ov.accentChroma != null ? ov.accentChroma : CONFIG.theme.accentChroma != null ? CONFIG.theme.accentChroma : (ovHC || cfgHC).c;
         HTML.style.setProperty('--m-h', String(hue));
         HTML.style.setProperty('--m-c', String(chroma));
+        // a #rrggbb accent is used exactly (not only its hue): same precedence as above
+        setExactAccent(userHC ? (isHex(userAccent) ? userAccent : null) : ov.accentHue != null ? null : ovHC ? (isHex(ov.accent) ? ov.accent : null)
+            : CONFIG.theme.accentHue != null ? null : isHex(CONFIG.theme.accent) ? CONFIG.theme.accent : null);
         HTML.style.setProperty('--m-rs', String(CONFIG.theme.radius == null ? 1 : CONFIG.theme.radius));
         var name = CONFIG.brand.name || 'Dynamics 365';
         HTML.style.setProperty('--m-brand-name', JSON.stringify(name));
@@ -349,11 +388,13 @@
     //   - a new switch while one is still animating finishes the old one first; only the latest one cleans up
     //   - the new state is captured with CSS transitions off (otherwise the reveal shows colours half-way)
     //   - keyboard clicks (no pointer position) start from the button itself
-    var vtCur = null, themingTimer = 0;
+    var vtCur = null, themingTimer = 0, switchLog = [];   // switchLog: the last switches, for ModernUI.diag()
     function themed(change, origin) {
         var run = function () { try { change(); } catch (e) { warn(e); } };
-        var kind = CONFIG.theme.themeTransition || 'reveal';
-        if (kind === 'none' || reducedMotion() || D.visibilityState === 'hidden') { run(); return; }
+        var kind = CONFIG.theme.themeTransition || 'reveal', t0 = Date.now();
+        var rec = { at: new Date().toISOString().slice(11, 23), kind: kind, motion: pref('motion'), osReducedMotion: !!(mqMotion && mqMotion.matches), overlapped: !!vtCur };
+        switchLog.push(rec); if (switchLog.length > 10) switchLog.shift();
+        if (kind === 'none' || reducedMotion() || D.visibilityState === 'hidden') { rec.mode = 'instant'; run(); return; }
         if (kind === 'reveal' && D.startViewTransition) {
             if (vtCur) try { vtCur.skipTransition(); } catch (e) { }
             var p = origin || lastPointer || { x: innerWidth - 60, y: 24 };
@@ -363,12 +404,14 @@
             HTML.classList.add('m-vt');
             try {
                 var vt = D.startViewTransition(function () { HTML.classList.add('m-vt-run'); run(); });
-                vtCur = vt;
-                var done = function () { if (vtCur !== vt) return; vtCur = null; HTML.classList.remove('m-vt', 'm-vt-run'); };
+                vtCur = vt; rec.mode = 'reveal';
+                vt.ready.then(function () { rec.readyMs = Date.now() - t0; }, function (e) { rec.skipped = String((e && e.message) || e).slice(0, 120); });
+                var done = function () { rec.finishedMs = Date.now() - t0; if (vtCur !== vt) return; vtCur = null; HTML.classList.remove('m-vt', 'm-vt-run'); };
                 vt.finished.then(done, done);
                 return;
-            } catch (e) { vtCur = null; HTML.classList.remove('m-vt', 'm-vt-run'); }
+            } catch (e) { vtCur = null; HTML.classList.remove('m-vt', 'm-vt-run'); rec.error = String((e && e.message) || e).slice(0, 120); }
         }
+        rec.mode = rec.mode || 'fade';
         HTML.classList.add('m-theming');
         run();
         clearTimeout(themingTimer);
@@ -1100,7 +1143,8 @@
         var h = d.documentElement;
         ['data-m-theme', 'data-m-density', 'data-m-font', 'data-m-motion', 'data-m-lang', 'data-m-chrome'].forEach(function (a) { h.setAttribute(a, HTML.getAttribute(a) || ''); });
         h.classList.add('m-on', 'm-ready', 'm-frame');
-        ['--m-h', '--m-c', '--m-rs'].forEach(function (v) { h.style.setProperty(v, HTML.style.getPropertyValue(v)); });
+        ['--m-h', '--m-c', '--m-rs'].concat(EXACT_VARS).forEach(function (v) { var x = HTML.style.getPropertyValue(v); if (x) h.style.setProperty(v, x); else h.style.removeProperty(v); });
+        h.toggleAttribute('data-m-exact', HTML.hasAttribute('data-m-exact'));
         if (!d.getElementById('m-frame-css')) {
             var s;
             if (PREVIEW && PREVIEW.css) { s = d.createElement('style'); s.textContent = PREVIEW.css; }
@@ -1350,10 +1394,27 @@
             var pg = root && root.querySelector('[data-id="pagingText"]');
             grids.push(s ? { grid: root ? root.getAttribute('data-id') : '', visible: !!h.offsetParent, rows: s.rows, items: s.items, view: s.view, drawn: s.drawn, height: s.height, header: s.header, stale: s.stale, paging: pg ? pg.textContent.trim() : '' } : { grid: root ? root.getAttribute('data-id') : '', control: false });
         });
+        // how much of the client's CSS follows the theme: colour declarations that are tokens vs. still fixed colours
+        var remap = { sheets: D.styleSheets.length, unreadable: 0, colours: 0, tokens: 0 };
+        Array.prototype.forEach.call(D.styleSheets, function (ss) {
+            var rs; try { rs = ss.cssRules; } catch (e) { remap.unreadable++; return; }
+            if (skipSheet(ss)) return;
+            (function walk(list) {
+                for (var i = 0; i < list.length; i++) {
+                    var r = list[i];   // style rules first: in current browsers they also have a (nesting) cssRules list
+                    if (r.type === 1 && r.style) for (var p in COLOR_PROPS) { var v = r.style.getPropertyValue(p); if (!v) continue; remap.colours++; if (v.indexOf('var(') >= 0) remap.tokens++; }
+                    if (r.cssRules && r.cssRules.length) walk(r.cssRules);
+                }
+            })(rs);
+        });
+        var stored = {};
+        try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('modernui.') === 0 && !/^modernui\.recent\./.test(k)) stored[k.slice(9)] = String(localStorage.getItem(k)).slice(0, 160); }); } catch (e) { }
         return JSON.stringify({
             version: VERSION, host: W.ModernUI.host, browser: navigator.userAgent, url: location.pathname + location.search,
-            window: [innerWidth, innerHeight, W.devicePixelRatio], prefs: Object.keys(USERKEYS).reduce(function (o, k) { o[k] = store.get(k); return o; }, {}),
-            theme: ctx.theme, reducedMotion: !!(mqMotion && mqMotion.matches), viewTransitions: !!D.startViewTransition, grids: grids, redrawn: gridLog
+            window: [innerWidth, innerHeight, W.devicePixelRatio], stored: stored, remap: remap,
+            theme: ctx.theme, reducedMotion: !!(mqMotion && mqMotion.matches), viewTransitions: !!D.startViewTransition, htmlClass: HTML.className,
+            accent: { h: HTML.style.getPropertyValue('--m-h'), c: HTML.style.getPropertyValue('--m-c'), exact: HTML.style.getPropertyValue('--m-ax') || null, rendered: getComputedStyle(HTML).getPropertyValue('--m-accent').trim() },
+            themeSwitches: switchLog, grids: grids, redrawn: gridLog
         }, null, 1);
     }
 
@@ -1497,6 +1558,8 @@
         addCommand: function (cmd) { W.ModernUI._commands.push(cmd); }, _commands: [],
         setTheme: setTheme, setAccent: setAccent, setDensity: function (d) { setPref('density', d); }, setPref: setPref,
         openPalette: openPalette, openAppearance: openAppearance, diag: diag,
+        // ModernUI.reset(): forget this browser's Modern UI choices and remembered data (theme, accent, recent records, org colours) and reload
+        reset: function () { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('modernui.') === 0) localStorage.removeItem(k); }); Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('modernui.') === 0) sessionStorage.removeItem(k); }); } catch (e) { } location.reload(); },
         tokens: tokens, adoptInto: adoptInto,
         disable: setClassic, enable: function () { store.del('off'); store.del('off', true); store.set('optin', '1'); location.reload(); },
         rescan: rescanAll, relayout: function () { layoutTools(); nudgeLayout(); },

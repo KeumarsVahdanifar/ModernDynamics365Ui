@@ -29,7 +29,7 @@ window.ModernUIConfig = {
     /* ------------------------------------------------------------------ look (defaults for new users) */
     theme: {
         mode: 'system',               // 'light' | 'dark' | 'system'
-        accent: 'indigo',             // a key of `accents` below, or any '#rrggbb' colour ...
+        accent: 'indigo',             // a key of `accents` below, or any '#rrggbb' colour (used exactly) ...
         accentHue: null,              // ... or an exact OKLCH hue 0-360 (overrides the preset)
         accentChroma: null,           // colourfulness 0.02 (grey) - 0.2 (vivid); null = the preset's
         density: 'comfortable',       // 'comfortable' | 'compact'

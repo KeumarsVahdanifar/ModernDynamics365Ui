@@ -1,0 +1,16 @@
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+js:(() => { ModernUI.setAccent('#17465c'); ModernUI.setTheme('light'); })()
+eval:evals/accent-exact.js
+shot:navy-light
+js:ModernUI.setTheme('dark')
+eval:evals/accent-exact.js
+shot:navy-dark
+js:(() => { ModernUI.setAccent('#f5d76e'); ModernUI.setTheme('light'); })()
+eval:evals/accent-exact.js
+shot:yellow-light
+js:ModernUI.setTheme('dark')
+eval:evals/accent-exact.js
+shot:yellow-dark
+js:ModernUI.setAccent('indigo')
+eval:evals/accent-exact.js

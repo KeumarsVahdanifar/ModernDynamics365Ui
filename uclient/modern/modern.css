@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.5.0)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.5.1)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -168,6 +168,33 @@
   color-scheme: dark;
 }
 
+/* exact accent (a picked #rrggbb colour): the accent itself is that colour in light and dark; hover and tints are
+   mixed from it; links / focus use it too unless it would be unreadable on that theme (the runtime then sets the
+   nearest readable lightness of the same colour in --m-ax-link-l / --m-ax-link-d) */
+:root.m-on[data-m-exact][data-m-theme] {
+  --m-accent: var(--m-ax);
+  --m-accent-hover: color-mix(in oklch, var(--m-ax), var(--m-ax-shift-l) 14%);
+  --m-accent-strong: color-mix(in oklch, var(--m-ax-link-l), black 18%);
+  --m-accent-muted: color-mix(in oklch, var(--m-ax) 55%, white);
+  --m-accent-soft: color-mix(in oklch, var(--m-ax) 9%, white);
+  --m-accent-soft-2: color-mix(in oklch, var(--m-ax) 18%, white);
+  --m-accent-grad: linear-gradient(135deg, var(--m-ax), var(--m-ax));
+  --m-accent-deep: linear-gradient(135deg, color-mix(in oklch, var(--m-ax), black 30%), color-mix(in oklch, var(--m-ax), black 50%));
+  --m-link: var(--m-ax-link-l);
+  --m-on-accent: var(--m-ax-on);
+  --m-on-tile: var(--m-ax-on);
+  --m-focus: var(--m-ax-link-l);
+}
+:root.m-on[data-m-exact][data-m-theme="dark"] {
+  --m-accent-hover: color-mix(in oklch, var(--m-ax), var(--m-ax-shift-d) 14%);
+  --m-accent-strong: color-mix(in oklch, var(--m-ax-link-d), white 18%);
+  --m-accent-muted: color-mix(in oklch, var(--m-ax) 55%, var(--m-surface));
+  --m-accent-soft: color-mix(in oklch, var(--m-ax) 16%, var(--m-surface));
+  --m-accent-soft-2: color-mix(in oklch, var(--m-ax) 28%, var(--m-surface));
+  --m-link: var(--m-ax-link-d);
+  --m-focus: var(--m-ax-link-d);
+}
+
 /* accent-tinted chrome (CONFIG.theme.chrome = 'brand') */
 :root.m-on[data-m-chrome="brand"] {
   --m-chrome: oklch(0.27 calc(var(--m-c) * 0.5) var(--m-h));
@@ -202,7 +229,7 @@
 }
 .m-on:not(.m-ready) #error-app-loading-indicator:not(.hideErrorBlock):not(.centered)::before {
   content: var(--m-brand-initial, "D"); width: 68px; height: 68px; border-radius: 20px; display: grid; place-items: center;
-  background: var(--m-accent-grad); color: #fff; font: 700 30px/1 var(--m-font);
+  background: var(--m-accent-grad); color: var(--m-on-tile, #fff); font: 700 30px/1 var(--m-font);
   box-shadow: 0 18px 40px -12px color-mix(in oklch, var(--m-accent) 70%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.3);
   animation: m-float 2.4s var(--m-ease) infinite alternate;
 }
@@ -228,7 +255,7 @@
 .m-on [data-id="dynamics-button"] > span { font-size: 0 !important; display: inline-flex !important; align-items: center; gap: 10px; width: auto !important; overflow: visible !important; }
 .m-on [data-id="dynamics-button"] > span::before {
   content: var(--m-brand-initial, "D"); display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px;
-  background: var(--m-accent-grad); color: #fff; font: 700 15px/1 var(--m-font);
+  background: var(--m-accent-grad); color: var(--m-on-tile, #fff); font: 700 15px/1 var(--m-font);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 4px 10px -3px color-mix(in oklch, var(--m-accent) 60%, transparent);
 }
 .m-on[data-m-logo] [data-id="dynamics-button"] > span::before { content: ""; background: var(--m-brand-logo) center / cover no-repeat; }
@@ -277,7 +304,7 @@
   background: var(--m-panel) !important; box-shadow: 0 1px 2px rgb(var(--m-ink) / 0.06), 0 0 0 1px var(--m-panel-border) !important; transition: box-shadow var(--m-dur) var(--m-ease);
 }
 .m-on #areaSwitcherId:hover { box-shadow: var(--m-shadow-sm), 0 0 0 1px var(--m-border) !important; }
-.m-on #areaSwitcherId > div > span:first-child { border-radius: 8px !important; background: var(--m-accent-grad) !important; color: #fff !important; font-weight: 700 !important; }
+.m-on #areaSwitcherId > div > span:first-child { border-radius: 8px !important; background: var(--m-accent-grad) !important; color: var(--m-on-tile, #fff) !important; font-weight: 700 !important; }
 .m-on #areaSwitcherId > span { color: var(--m-text) !important; font-weight: 600 !important; }
 .m-on #areaSwitcherId > div > span:first-child { width: 28px !important; height: 28px !important; }
 .m-on body:has([data-id="navbutton"][aria-expanded="false"]) #areaSwitcherId { width: 34px !important; margin: 4px auto !important; padding: 0 3px !important; justify-content: center; }

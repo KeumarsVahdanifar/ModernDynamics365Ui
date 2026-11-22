@@ -1,0 +1,14 @@
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+click:.m-theme-btn
+wait:1200
+click:.m-theme-btn
+wait:150
+click:.m-theme-btn
+wait:1500
+eval:evals/diag.js
+js:ModernUI.setAccent("#0f7b6c")
+click:.m-theme-btn
+wait:1500
+eval:evals/diag.js
+shot:diag-end

@@ -1,0 +1,17 @@
+# Theme switch animation before and after turning Modern UI off and on again (use with -BrowserProfile).
+goto:pagetype=entitylist&etn=new_nurse
+wait:6000
+eval:evals/vtrec.js
+wait:800
+eval:evals/vtrec.js
+click:#m-appearance-btn
+wait:500
+click:.m-pop-foot .m-link-btn
+wait:9000
+shot:off
+click:#m-on-switch
+wait:10000
+shot:on-again
+eval:evals/vtrec.js
+wait:800
+eval:evals/vtrec.js

@@ -1,0 +1,16 @@
+# First load (Modern UI's stored data cleared) vs. the reload right after it: fingerprint + theme switch frames.
+goto:pagetype=entitylist&etn=new_nurse
+wait:4000
+js:Object.keys(localStorage).filter((k) => k.indexOf('modernui.') === 0).forEach((k) => localStorage.removeItem(k))
+goto:pagetype=entitylist&etn=new_nurse
+wait:7000
+eval:evals/fingerprint.js
+eval:evals/vtrec.js
+wait:1000
+eval:evals/fingerprint.js
+goto:pagetype=entitylist&etn=new_nurse
+wait:7000
+eval:evals/fingerprint.js
+eval:evals/vtrec.js
+wait:1000
+eval:evals/fingerprint.js
