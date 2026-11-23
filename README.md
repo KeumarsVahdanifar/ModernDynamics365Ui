@@ -145,7 +145,7 @@ window.ModernUIConfig = {
 
 - **The org theme's colours** (Settings → Themes): with `autoAliasOrgTheme` the runtime reads the default Theme record, and colours near its hues follow the accent. Add more in `aliasColors`.
 - **Branded top bar:** `chrome: 'brand'` gives an accent-tinted chrome instead of the neutral one.
-- **Logo:** `brand.logoUrl` is a square SVG/PNG; a plain file name (`'logo.svg'`) means a file next to modern.js. With `logoBackground: 'auto'` the logo tile, the loading screen's tint and its progress bar take the colour of the logo's corners (a logo with its own background looks seamless); set a CSS colour, or `'none'` for the plain surface.
+- **Logo:** `brand.logoUrl` is a square SVG/PNG; a plain file name (`'logo.svg'`) means a file next to modern.js. With `logoBackground: 'auto'` the logo tile, the loading screen's tint and its progress bar take the colour of the logo's corners (a logo with its own background looks seamless); set a CSS colour, or `'none'` for the plain surface. The logo an organisation theme sets for the navigation bar (Settings > Customizations > Themes) is not shown: the tile and `brand.name` take its place.
 - **Per-page CSS hooks:** `<html>` carries `data-m-page` (dashboard, entitylist, entityrecord …), `data-m-etn`, `data-m-theme`, `data-m-density`, `data-m-layout`, `data-m-host` (`solution` / `server` / `preview`).
 - **Extensions** (your own CSS/JS per app, page or table):
 

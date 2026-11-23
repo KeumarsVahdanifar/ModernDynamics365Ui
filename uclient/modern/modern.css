@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.6.2)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.6.3)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -256,6 +256,8 @@
 .m-on [data-id="topBar"] .symbolFont { font-size: 17px !important; }
 .m-on [data-id="dynamics-button"] { padding-inline: 14px 8px !important; background: transparent !important; }
 .m-on [data-id="dynamics-button"] > span { font-size: 0 !important; display: inline-flex !important; align-items: center; gap: 10px; width: auto !important; overflow: visible !important; }
+/* the org theme's navigation bar logo (an <img> in this button) and anything else in it: the tile and name below replace them */
+.m-on [data-id="dynamics-button"] > span > * { display: none !important; }
 .m-on [data-id="dynamics-button"] > span::before {
   content: var(--m-brand-initial, "D"); display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 9px;
   background: var(--m-accent-grad); color: var(--m-on-tile, #fff); font: 700 15px/1 var(--m-font);

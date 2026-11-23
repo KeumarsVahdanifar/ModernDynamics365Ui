@@ -17,6 +17,7 @@
  *        [--usersettings PagingLimit=250]  merge into the user settings the client receives (test browser only)
  *        [--device phone|iphone|iphone-se|phone-landscape|tablet|tablet-landscape|ipad|<Playwright device>]
  *                           real phone/tablet emulation (mobile user agent, touch, pixel ratio, viewport)
+ *        [--server-files]   leave /uclient/modern/* to the server (check what an install really serves; use with --off)
  *        [--reduced-motion]  the browser reports "reduce motion" (Windows: Animation effects off)
  *        [--profile <dir>]   keep the browser profile between runs (warm caches, like an everyday browser)
  *        [--width 1600 --height 1000] [--dpr 1.25] [--headed] [--keep-open] [--prefix name-]
@@ -185,8 +186,8 @@ function layoutCheck() {
         const headers = Object.assign({}, res.headers()); delete headers['content-encoding']; delete headers['content-length'];
         await route.fulfill({ status: res.status(), headers, body });
     });
-    // /uclient/modern/* from the local working copy.
-    await ctx.route(/\/uclient\/modern\//i, async (route) => {
+    // /uclient/modern/* from the local working copy (--server-files: what the server has, to check an install).
+    if (!flag('server-files')) await ctx.route(/\/uclient\/modern\//i, async (route) => {
         const u = new URL(route.request().url());
         const rel = decodeURIComponent(u.pathname.replace(/^.*\/uclient\/modern\//i, ''));
         const f = path.join(modernDir, rel);

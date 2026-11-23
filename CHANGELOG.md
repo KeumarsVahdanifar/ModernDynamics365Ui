@@ -8,6 +8,11 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.6.3
+
+- **The organisation theme's logo is hidden.** A navigation bar logo set in the org theme (Settings > Customizations > Themes) drew, faded, between the Modern UI tile and the name. Everything inside the home button is now hidden; the tile (`brand.logoUrl` or the initial) and `brand.name` replace it, on every page and on the apps page.
+- Test tools: applogo probe (every image in the top bar, where it sits, whether it shows).
+
 ## 1.6.2
 
 - **Open this page in another interface** (command palette, Ctrl+K):
