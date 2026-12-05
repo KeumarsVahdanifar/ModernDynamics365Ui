@@ -1,0 +1,14 @@
+# A record of a table with entity images enabled, no picture: the placeholder (initials) takes the accent.
+goapp:523aeb19-8fed-ea11-82fa-0050568bbdc0|pagetype=entityrecord&etn=contact&id=0d064fc5-7006-e811-813e-0050569d3a64
+waitfor:[data-id="entityImageContainer"]
+nosave
+js:ModernUI.setTheme('light')
+eval:tools/evals/entityimage.js
+shot:light
+js:ModernUI.setAccent('teal')
+eval:tools/evals/entityimage.js
+shot:teal-light
+js:ModernUI.setTheme('dark')
+eval:tools/evals/entityimage.js
+shot:teal-dark
+js:(() => { ModernUI.setTheme('light'); ModernUI.setAccent('indigo'); })()

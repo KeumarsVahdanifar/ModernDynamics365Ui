@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.6.3)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.6.4)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -397,7 +397,8 @@
 .m-on [data-id="form-selector"]:hover { background: var(--m-hover); }
 .m-on [data-id="entityImageContainer"] { border: 0 !important; border-radius: 16px !important; margin-inline-end: 10px; }
 .m-on [data-id="entityImageContainer"] > div { width: 50px !important; height: 50px !important; }
-.m-on [data-id="entityImageContainer"] span[role="img"] { background-image: linear-gradient(140deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%, rgb(0 0 0 / 0.12)) !important; }
+/* no picture yet: the placeholder (initials) takes the accent instead of the table's own colour */
+.m-on [data-id="entityImageContainer"] span[role="img"] { background-color: var(--m-accent) !important; background-image: linear-gradient(140deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0) 55%, rgb(0 0 0 / 0.12)) !important; color: var(--m-on-accent) !important; }
 .m-on [data-id="entityImageContainer"] :is(img, span[role="img"]) { border-radius: 15px !important; width: 50px !important; height: 50px !important; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14), 0 8px 18px -8px rgb(var(--m-ink) / 0.4); font-weight: 700 !important; font-size: 19px !important; line-height: 50px !important; }
 /* header fields as chips */
 .m-on [id^="headerControlsList_"] { gap: 8px; align-items: center; }

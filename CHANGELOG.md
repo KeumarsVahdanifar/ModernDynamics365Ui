@@ -8,6 +8,10 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.6.4
+
+- **No picture: the placeholder takes the accent.** On a record of a table with entity images enabled, when no image is set the form-header placeholder (the initials avatar) now uses the Modern UI accent as its background and the matching on-accent text colour, instead of the table's own colour. It follows the accent everywhere - theme switch, accent swatch or a picked `#rrggbb`.
+
 ## 1.6.3
 
 - **The organisation theme's logo is hidden.** A navigation bar logo set in the org theme (Settings > Customizations > Themes) drew, faded, between the Modern UI tile and the name. Everything inside the home button is now hidden; the tile (`brand.logoUrl` or the initial) and `brand.name` replace it, on every page and on the apps page.
