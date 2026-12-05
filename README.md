@@ -213,4 +213,6 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
 
 ## Licences
 
+Modern UI is MIT licensed — see [LICENSE](LICENSE).
+
 Fonts: Vazirmatn and Inter, SIL Open Font License (`uclient/modern/fonts/OFL-*.txt`). Icons adapted from Feather Icons (MIT).
