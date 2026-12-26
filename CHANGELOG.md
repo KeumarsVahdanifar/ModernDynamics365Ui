@@ -8,6 +8,11 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.6.5
+
+- **Related menu scrolling.** Long lists of related records can scroll within the native flyout height instead of being clipped.
+- **Area switcher.** Single-line area labels no longer show unintended individual scrollbars; the menu itself remains scrollable.
+
 ## 1.6.4
 
 - **No picture: the placeholder takes the accent.** On a record of a table with entity images enabled, when no image is set the form-header placeholder (the initials avatar) now uses the Modern UI accent as its background and the matching on-accent text colour, instead of the table's own colour. It follows the accent everywhere - theme switch, accent swatch or a picked `#rrggbb`.

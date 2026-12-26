@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.6.4)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.6.5)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -304,6 +304,8 @@
 .m-on li[data-id^="sitemap-entity-"]:hover img { transform: scale(1.08); }
 .m-on [data-id^="sitemap-sitemapAreaGroup-"] { color: var(--m-text-3) !important; font-size: 12px !important; font-weight: 650 !important; padding-inline-start: 10px !important; margin-top: 10px; }
 .m-on [data-id="sitemap-area-entry-subaction-btn"] { border-radius: var(--m-radius-sm) !important; }
+/* Area labels are single-line, not scroll containers. Keep native ellipsis without a vertical scrollbar. */
+.m-on [data-id^="areaswitcherflyout-"] > span[title] { overflow: hidden !important; min-width: 0; }
 .m-on #areaSwitcherId {
   margin: 4px 8px !important; width: calc(100% - 16px) !important; height: 34px !important; padding-inline: 3px 8px !important; border-radius: calc(10px * var(--m-rs)) !important;
   background: var(--m-panel) !important; box-shadow: 0 1px 2px rgb(var(--m-ink) / 0.06), 0 0 0 1px var(--m-panel-border) !important; transition: box-shadow var(--m-dur) var(--m-ease);
@@ -466,6 +468,8 @@
 
 /* ============================================================================ 13. Flyouts + menus */
 .m-on [data-id*="__flyoutRootNode"] > div > div { border-radius: var(--m-radius-lg) !important; border: 1px solid var(--m-border) !important; box-shadow: var(--m-shadow-lg) !important; background: var(--m-surface) !important; overflow: hidden; animation: m-pop 150ms var(--m-ease); }
+/* These menus have a client-calculated max-height. Scroll the flyout itself, not individual rows. */
+.m-on [data-id*="__flyoutRootNode"] > div > div:has(:is([data-id^="form-tab-relatedEntity-"], [data-id^="areaswitcherflyout-"])) { overflow-x: hidden !important; overflow-y: auto !important; }
 .m-on [data-id*="__flyoutRootNode"] > div > div ul[role="menu"] { padding: 4px !important; }
 .m-on [data-id*="__flyoutRootNode"] li[role="menuitem"] { background: transparent !important; }
 .m-on [data-id*="__flyoutRootNode"] li[role="menuitem"] > button { border-radius: var(--m-radius-sm) !important; background: transparent !important; transition: background-color 90ms linear; }
