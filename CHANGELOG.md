@@ -8,6 +8,10 @@ Every release has a GitHub release with its files:
 
 `dist/` in the repository always holds the latest release only.
 
+## 1.7.0
+
+- **Section focus mode.** Use the expand button in a form section header (or above an unlabelled section) to fill the main content panel. The top bar and site map remain accessible; click the restore button or press Escape to return. Native controls stay in their original DOM, including unsaved field values and embedded web resources. Focus mode tracks available space as the browser or site map changes size, and closes when moving to another record or page. Set `features.sectionFocus: false` to disable it.
+
 ## 1.6.5
 
 - **Related menu scrolling.** Long lists of related records can scroll within the native flyout height instead of being clipped.

@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface - styles (1.6.5)
+ * Modern UI for Dynamics 365 Unified Interface - styles (1.7.0)
  * Everything is scoped under html.m-on (set by modern.js); without the script nothing changes.
  * modern.js re-points Dynamics' own colours to the tokens below (stylesheet remapper); this file
  * shapes the experience: layout, radius, spacing, typography, elevation, motion.
@@ -429,6 +429,20 @@
 .m-on [role="tabpanel"] section[data-id]:focus-within { border-color: color-mix(in oklch, var(--m-accent) 35%, var(--m-divider)) !important; }
 .m-on h2[data-id^="form-sectionHeader-"] { display: flex !important; align-items: center; gap: 10px; font-size: 15px !important; font-weight: 700 !important; color: var(--m-text) !important; }
 .m-on h2[data-id^="form-sectionHeader-"]::before { content: ""; flex: none; width: 4px; height: 16px; border-radius: 4px; background: var(--m-accent-grad); }
+
+/* Section focus controls: no modal above the shell, no reparenting of native controls. */
+.m-on #mainContent .m-section-heading { display: flex !important; align-items: center; gap: 8px; height: auto !important; min-height: 28px; }
+.m-on #mainContent .m-section-heading > h2 { flex: 1 1 auto; min-width: 0; width: auto !important; }
+.m-on #mainContent .m-section-actionbar { display: flex; justify-content: flex-end; min-height: 28px; }
+.m-on #mainContent .m-section-toggle { flex: 0 0 28px; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; margin-inline-start: auto; border: 0; border-radius: var(--m-radius-sm); color: var(--m-text-3); background: transparent; cursor: pointer; }
+.m-on #mainContent .m-section-toggle .m-ic { width: 16px; height: 16px; }
+.m-on #mainContent .m-section-toggle:hover, .m-on #mainContent .m-section-toggle[aria-pressed="true"] { background: var(--m-accent-soft); color: var(--m-accent-strong); }
+.m-on #mainContent.m-section-focus-main { isolation: isolate; }
+.m-on .m-section-focus-path { animation: none !important; transition: none !important; transform: none !important; translate: none !important; scale: none !important; rotate: none !important; filter: none !important; backdrop-filter: none !important; perspective: none !important; contain: none !important; will-change: auto !important; content-visibility: visible !important; }
+.m-on #mainContent .m-section-obscured { visibility: hidden !important; pointer-events: none !important; }
+.m-on #mainContent section.m-section-expanded { position: fixed !important; inset: auto !important; top: var(--m-section-top) !important; left: var(--m-section-left) !important; width: var(--m-section-width) !important; height: var(--m-section-height) !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; margin: 0 !important; box-sizing: border-box !important; padding: 12px 16px !important; overflow: auto !important; overscroll-behavior: contain; z-index: 20; border-radius: var(--m-radius-panel) !important; background: var(--m-surface) !important; }
+.m-on #mainContent .m-section-expanded :is(.m-section-heading, .m-section-actionbar) { position: sticky; top: 0; z-index: 2; background: var(--m-surface); padding-block: 4px; }
+.m-on #mainContent .m-section-expanded > div:not(.m-section-actionbar) { max-width: none !important; }
 
 /* ============================================================================ 10. Fields + lookups */
 .m-on [data-id$="-FieldSectionItemContainer"] { border-bottom-color: color-mix(in oklch, var(--m-divider) 80%, transparent) !important; }

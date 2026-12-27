@@ -1,5 +1,5 @@
 /*!
- * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.6.5
+ * Modern UI for Dynamics 365 Unified Interface (CRM 9.1 on-premises, UCI client 1.4.x) - runtime 1.7.0
  * --------------------------------------------------------------------------------------------------
  * Settings live in modern.config.js (window.ModernUIConfig). This file has no settings of its own.
  * Two ways to install, same files:
@@ -15,7 +15,7 @@
 (function () {
     'use strict';
     var W = window, D = document, HTML = D.documentElement;
-    var VERSION = '1.6.5';
+    var VERSION = '1.7.0';
     var PREVIEW = W.__MODERN_UI_PREVIEW__ || null;              // console preview build
     var HOST = W.ModernUIHost || {};                             // set by the solution loader
     if (W.ModernUI && (W.ModernUI.active || !(PREVIEW || HOST.mode))) return;
@@ -44,7 +44,7 @@
         apps: {},
         userCanChange: { theme: true, accent: true, density: true, font: true, motion: true, forceDark: true, language: true, classic: true },
         language: 'auto', strings: {},
-        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true, fontEverywhere: true, openInClassic: true, openInStandard: true },
+        features: { commandPalette: true, topBarSearch: true, themeToggle: true, appearancePanel: true, recordSearch: true, recentRecords: true, slashToSearch: true, pageTransitions: true, splash: true, lookupMore: true, fontEverywhere: true, openInClassic: true, openInStandard: true, sectionFocus: true },
         themeFrames: ['#AppLandingPage'],
         extensions: []
     };
@@ -164,10 +164,12 @@
             language: 'Language', languageHint: 'Changes your CRM language and reloads the app.', reloading: 'Saving…',
             langFailed: 'The language could not be changed.', toggleForceDark: 'Dark embedded pages: {s}', systemFont: 'System',
             close: 'Close', searchRecords: 'Search records', lookupMore: 'Look up more records', customAccent: 'Custom colour', openClassic: 'Open this page in the classic interface', openStandard: 'Open this page in the standard Unified Interface', fontsBuiltIn: 'Built in', fontsComputer: 'On this computer', moreFonts: 'More fonts on this computer…',
+            expandSection: 'Expand section', restoreSection: 'Restore section',
             fontSample: 'Aa Bb Cc 0123 · نمونهٔ متن فارسی ۱۲۳',
             motionHint: 'Your computer asks for less motion (Windows: Settings > Accessibility > Visual effects > Animation effects), so animations are off. Choose Full to keep them.'
         },
         fa: {
+            expandSection: 'بزرگ کردن بخش', restoreSection: 'بازگرداندن بخش',
             search: 'جستجو یا رفتن به…', recent: 'اخیر', navigate: 'پیمایش', records: 'رکوردها', actions: 'اقدامات', appearance: 'ظاهر',
             noResults: 'نتیجه‌ای پیدا نشد', searchAll: 'جستجوی «{q}» در همهٔ رکوردها', newRecord: '{e} جدید', refresh: 'تازه‌سازی صفحه',
             advFind: 'جستجوی پیشرفته', settings: 'تنظیمات شخصی', home: 'صفحهٔ اصلی', back: 'بازگشت', toggleNav: 'نمایش / پنهان‌کردن منو',
@@ -776,6 +778,8 @@
         type: '<path d="M5 7V5h14v2M9 19h6M12 5v14"/>',
         panel: '<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M8 4v16"/><rect x="11" y="8" width="7" height="8" rx="1.5"/>',
         x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+        maximize: '<path d="M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5"/>',
+        minimize: '<path d="M3 8h5V3M21 8h-5V3M16 21v-5h5M8 21v-5H3"/>',
         external: '<path d="M14 4h6v6"/><path d="M20 4l-8.5 8.5"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>'
     };
     function icon(name, cls) {
@@ -1602,8 +1606,159 @@
     }
 
     /* =============================================================================================
-     * 16. Shell decorations - outside React's tree, so re-renders never drop them
+     * 16. Section focus and shell decorations
      * ============================================================================================= */
+    // Section focus mode: keep the actual React/CRM section in its original DOM (no clone or portal).
+    var sectionFocus = null, sectionScanQueued = false;
+    var sectionSelector = '#mainContent [role="tabpanel"] section[data-id]';
+    function sectionButtonLabel(section, expanded) {
+        var name = section.getAttribute('aria-label') || '';
+        return t(expanded ? 'restoreSection' : 'expandSection') + (name ? ': ' + name : '');
+    }
+    function sectionButtonState(section, button, expanded) {
+        var label = sectionButtonLabel(section, expanded);
+        if (button.getAttribute('aria-pressed') !== String(expanded)) {
+            button.setAttribute('aria-pressed', String(expanded));
+            button.innerHTML = icon(expanded ? 'minimize' : 'maximize');
+        }
+        if (button.title !== label) { button.title = label; button.setAttribute('aria-label', label); }
+    }
+    function sectionButton(section) {
+        // Native UCI sections wrap their content in a div; labelled sections have a legend + h2.
+        var header = Array.from(section.querySelectorAll('h2[data-id^="form-sectionHeader-"]')).find(function (h) { return h.closest('section') === section; });
+        var host = header && header.parentElement;
+        if (!host) {
+            host = section.querySelector(':scope > .m-section-actionbar');
+            if (!host) { host = el('div', { class: 'm-section-actionbar' }); section.insertBefore(host, section.firstChild); }
+        } else {
+            host.classList.add('m-section-heading');
+            var old = section.querySelector(':scope > .m-section-actionbar');
+            if (old) old.remove();
+        }
+        var button = host.querySelector(':scope > .m-section-toggle');
+        if (!button) {
+            button = el('button', { type: 'button', class: 'm-section-toggle' });
+            if (section.id) button.setAttribute('aria-controls', section.id);
+            button.addEventListener('click', function (e) {
+                e.preventDefault(); e.stopPropagation();
+                if (sectionFocus && sectionFocus.section === section) restoreSection(true);
+                else expandSection(section, button);
+            });
+            host.appendChild(button);
+        }
+        sectionButtonState(section, button, !!sectionFocus && sectionFocus.section === section);
+        return button;
+    }
+    function scanSections() {
+        if (sectionFocus && (!sectionFocus.section.isConnected || !sectionFocus.main.contains(sectionFocus.section) || sectionFocus.section.parentElement !== sectionFocus.path[0] || !sectionFocus.section.getClientRects().length)) restoreSection(false);
+        D.querySelectorAll(sectionSelector).forEach(function (section) {
+            // Do not touch embedded/nested forms, header/footer sections, or sections not rendered yet.
+            if (section.parentElement.closest('section[data-id]') || section.closest('[role="dialog"]') || !section.firstElementChild || !section.getClientRects().length) return;
+            sectionButton(section);
+        });
+        if (sectionFocus) {
+            sectionFocus.button = sectionButton(sectionFocus.section);
+            obscureSectionSiblings(sectionFocus);
+        }
+    }
+    function obscureSectionSiblings(state) {
+        for (var node = state.section; node && node !== state.main; node = node.parentElement) {
+            var parent = node.parentElement;
+            if (!parent) break;
+            Array.from(parent.children).forEach(function (sibling) {
+                if (sibling === node || state.obscured.has(sibling)) return;
+                state.obscured.set(sibling, sibling.inert);
+                sibling.inert = true;
+                sibling.classList.add('m-section-obscured');
+            });
+        }
+    }
+    function sectionGeometry(state) {
+        var r = state.main.getBoundingClientRect();
+        var top = Math.max(0, r.top), left = Math.max(0, r.left);
+        var width = Math.min(innerWidth, r.right) - left, height = Math.min(innerHeight, r.bottom) - top;
+        if (width <= 0 || height <= 0) { restoreSection(false); return; }
+        var values = [top, left, width, height].map(function (v) { return Math.round(v * 100) / 100 + 'px'; });
+        ['top', 'left', 'width', 'height'].forEach(function (name, i) {
+            var prop = '--m-section-' + name;
+            if (state.section.style.getPropertyValue(prop) !== values[i]) state.section.style.setProperty(prop, values[i]);
+        });
+    }
+    function expandSection(section, button) {
+        var main = section.closest('#mainContent');
+        if (!main || !section.getClientRects().length) return;
+        if (sectionFocus) restoreSection(false);
+        var state = sectionFocus = { section: section, main: main, button: button, path: [], obscured: new Map(), scroll: [] };
+        // Fixed positioning is relative to the viewport, not a UCI ancestor with a transform/containment.
+        for (var p = section.parentElement; p && p !== D.body; p = p.parentElement) {
+            state.path.push(p);
+            state.scroll.push([p, p.scrollLeft, p.scrollTop]);
+            p.classList.add('m-section-focus-path');
+            if (p === main) break;
+        }
+        state.scroll.push([section, section.scrollLeft, section.scrollTop]);
+        main.classList.add('m-section-focus-main');
+        sectionGeometry(state);
+        if (sectionFocus !== state) return;
+        section.classList.add('m-section-expanded');
+        obscureSectionSiblings(state);
+        sectionButtonState(section, button, true);
+        button.focus({ preventScroll: true });
+        function resized() {
+            if (sectionFocus !== state) return;
+            if (!section.isConnected || !main.contains(section) || !section.getClientRects().length) { restoreSection(false); return; }
+            sectionGeometry(state);
+        }
+        state.resize = resized;
+        W.addEventListener('resize', resized);
+        W.addEventListener('scroll', resized, true);
+        if (W.ResizeObserver) { state.observer = new ResizeObserver(resized); state.observer.observe(main); }
+        if (W.visualViewport) W.visualViewport.addEventListener('resize', resized);
+        nudgeLayout();
+    }
+    function restoreSection(returnFocus) {
+        var state = sectionFocus;
+        if (!state) return;
+        sectionFocus = null;
+        if (state.resize) {
+            W.removeEventListener('resize', state.resize);
+            W.removeEventListener('scroll', state.resize, true);
+            if (W.visualViewport) W.visualViewport.removeEventListener('resize', state.resize);
+        }
+        if (state.observer) state.observer.disconnect();
+        state.section.classList.remove('m-section-expanded');
+        ['top', 'left', 'width', 'height'].forEach(function (name) { state.section.style.removeProperty('--m-section-' + name); });
+        state.main.classList.remove('m-section-focus-main');
+        state.path.forEach(function (p) { p.classList.remove('m-section-focus-path'); });
+        state.obscured.forEach(function (previous, node) { node.classList.remove('m-section-obscured'); node.inert = previous; });
+        state.scroll.forEach(function (item) { item[0].scrollLeft = item[1]; item[0].scrollTop = item[2]; });
+        if (state.button.isConnected) {
+            sectionButtonState(state.section, state.button, false);
+            if (returnFocus) state.button.focus({ preventScroll: true });
+        }
+        nudgeLayout();
+    }
+    function mountSectionFocus() {
+        function queue() {
+            if (sectionScanQueued) return;
+            sectionScanQueued = true;
+            requestAnimationFrame(function () { sectionScanQueued = false; scanSections(); });
+        }
+        new MutationObserver(queue).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-hidden'] });
+        // Page change and disabled/hidden sections must never leave the old main content inert.
+        on('page', function () { restoreSection(false); queue(); });
+        on('theme', queue);
+        W.addEventListener('resize', queue);
+        D.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape' || e.defaultPrevented || !sectionFocus || !sectionFocus.section.contains(e.target)) return;
+            // Native lookup/combobox flyouts get first use of Escape.
+            if (D.querySelector('[data-id*="__flyoutRootNode"] > div > div, [role="dialog"]')) return;
+            restoreSection(true); e.preventDefault();
+        });
+        queue();
+    }
+
+
     var ready = false;
     function mountTools() {
         if (D.getElementById('m-tools')) return;
@@ -1686,6 +1841,7 @@
         if (W.ResizeObserver) { var tbEl = D.querySelector('[data-id="topBar"]'); if (tbEl) new ResizeObserver(function () { layoutTools(); }).observe(tbEl); }
         setInterval(function () { layoutTools(); syncFrames(); }, 1200);
         setInterval(checkGrids, 700);
+        if (CONFIG.features.sectionFocus) mountSectionFocus();
         if (CONFIG.features.lookupMore && W.MutationObserver) {   // lookup dropdowns open in flyouts added to <body>
             var lkQueued = false;
             new MutationObserver(function () { if (lkQueued) return; lkQueued = true; requestAnimationFrame(function () { lkQueued = false; decorateLookupFlyouts(); }); }).observe(D.body, { childList: true, subtree: true });

@@ -90,6 +90,7 @@ $env:MODERNUI_ORG_URL = 'https://<server>/<org>'
   - The top bar and the sidebar are one continuous "chrome"; every page floats in a rounded panel inside it.
   - The selected site-map item is a raised pill with an accent marker.
   - Tabs are pills, header fields are chips, the business process flow is a stepper in the accent colour.
+  - Form section focus mode: the expand button fills the main content panel while keeping the site map and top bar usable; restore with the same button or Escape. Disable with `features.sectionFocus: false`.
   - The app selector is a rounded pill; the area switcher is a card.
   - `layout: 'flat'` in the settings gives an edge-to-edge page instead (an admin choice; users cannot change it).
 - **Typography.** Vazirmatn (Latin + Persian/Arabic) by default, with its metrics matched to Segoe UI so the client's own layout keeps its line boxes.

@@ -1,0 +1,20 @@
+# Live form regression (read-only): product record, section focus, sidebar toggle and restore.
+goapp:50e684e0-6b18-a733-aa59-18650736bfe1|pagetype=entityrecord&etn=product&id=9edbe2c3-01af-ef11-8b29-005056b5a261
+waitfor:.m-section-toggle
+nosave
+eval:evals/section-focus.js
+shot:section-normal
+click:.m-section-toggle
+wait:500
+eval:evals/section-focus.js
+shot:section-expanded
+click:[data-id="navbutton"]
+wait:500
+eval:evals/section-focus.js
+shot:section-nav-collapsed
+click:[data-id="navbutton"]
+wait:500
+click:.m-section-expanded .m-section-toggle
+wait:500
+eval:evals/section-focus.js
+shot:section-restored

@@ -90,6 +90,7 @@ window.ModernUIConfig = {
         splash: true,                 // branded loading screen (server-file install only)
         fontEverywhere: true,         // the chosen font also in same-origin embedded pages (HTML web resources, classic pages)
         openInClassic: true,          // "Open this page in the classic interface" in the command palette (new tab, legacy web client)
+        sectionFocus: true,           // expand or restore a form section inside the main content area
         openInStandard: true          // "Open this page in the standard Unified Interface" in the command palette (new tab without Modern UI)
     },
 
